@@ -32,3 +32,20 @@
 - [ ] Brancher les adapters Mobile Money, webhooks idempotents et provider de cartes virtuelles.
 - [ ] Étendre `drizzle/schema.ts` avec les modèles métier et ajouter les procédures tRPC correspondantes.
 - [ ] Ajouter le stockage sécurisé du PIN, biométrie, chiffrement des secrets et monitoring serveur.
+
+## Itération 2 — écrans et contrats ajoutés
+
+- [x] Onboarding en 3 slides avec accès à la connexion et mode démo.
+- [x] Connexion par numéro tchadien, vérification OTP simulée, complétion du profil et acceptation des CGU.
+- [x] Packs et offres : liste, détail, choix Airtel/Moov, récapitulatif et confirmation d’achat simulée.
+- [x] Centre d’aide : FAQ dépliable, contact WhatsApp simulé et formulaire de signalement.
+- [x] Écrans techniques : maintenance, hors connexion, erreur de paiement, carte expirée et force update.
+- [x] Contrats tRPC de démonstration pour cartes, devis de recharge, transactions, packs, tutoriels et support.
+
+## À fournir pour la mise en production
+
+- [ ] Configurer le provider OTP SMS et remplacer la vérification simulée par un challenge serveur limité dans le temps.
+- [ ] Configurer les comptes marchands Airtel Money/Moov Money et le webhook signé idempotent.
+- [ ] Configurer le provider de cartes virtuelles, le chiffrement/tokenisation PAN-CVV et le contrôle PIN/biométrie.
+- [ ] Remplacer les fixtures tRPC par repositories Drizzle et migrer les tables métier.
+- [ ] Activer Firebase Cloud Messaging, le numéro WhatsApp officiel et le monitoring des paiements.

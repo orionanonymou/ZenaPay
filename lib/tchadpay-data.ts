@@ -107,3 +107,28 @@ export const TUTORIALS: Tutorial[] = [
 export const formatCfa = (value: number) => `${value.toLocaleString("fr-FR")} FCFA`;
 
 export const formatShortCfa = (value: number) => `${value.toLocaleString("fr-FR")} F`;
+
+
+export type Pack = {
+  id: string;
+  name: string;
+  price: number;
+  description: string;
+  accent: string;
+  features: string[];
+  supportDays: number;
+};
+
+export const PACKS: Pack[] = [
+  { id: "snapchat-facile", name: "Snapchat+ Facile", price: 3000, description: "La formule guidée pour activer Snapchat+ sans stress.", accent: "#F4A340", features: ["Carte virtuelle Express", "Tutoriel Snapchat+ pas à pas", "Support prioritaire pendant 7 jours"], supportDays: 7 },
+  { id: "starter", name: "Starter international", price: 4500, description: "Une carte Standard et les guides essentiels pour commencer.", accent: "#1746A2", features: ["Carte virtuelle Standard", "Guides Netflix, Spotify et Canva", "Frais affichés avant chaque paiement"], supportDays: 3 },
+  { id: "creator", name: "Creator Ads", price: 6500, description: "Pour les créateurs et petites entreprises qui lancent leurs campagnes.", accent: "#7A63E8", features: ["Carte virtuelle Standard", "Guide Facebook et TikTok Ads", "Support prioritaire pendant 7 jours"], supportDays: 7 },
+];
+
+export const FAQS = [
+  { id: "faq-1", question: "Comment créer ma première carte ?", answer: "Ouvrez l’onglet Cartes, choisissez Standard ou Express, vérifiez le récapitulatif puis sélectionnez Airtel Money ou Moov Money. La carte est activée après confirmation du paiement." },
+  { id: "faq-2", question: "Quels sont les frais de recharge ?", answer: "Une commission de 3 % est calculée sur chaque recharge. Le montant et les frais sont affichés séparément avant votre confirmation." },
+  { id: "faq-3", question: "Puis-je utiliser la carte pour Netflix ?", answer: "Oui. Consultez le tutoriel Netflix pour suivre les étapes, puis utilisez les informations sécurisées de votre carte au moment du paiement." },
+  { id: "faq-4", question: "Que faire si mon paiement échoue ?", answer: "Vérifiez le solde, l’état de la carte et la date d’expiration. Si le problème continue, conservez la référence de l’opération et contactez le support." },
+  { id: "faq-5", question: "Comment geler ma carte ?", answer: "Dans Cartes, ouvrez les détails de la carte puis appuyez sur Geler la carte. Vous pourrez la dégeler à tout moment depuis le même écran." },
+];

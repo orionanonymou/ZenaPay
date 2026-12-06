@@ -125,3 +125,9 @@ POST   /support/tickets
 ## MVP à brancher ensuite
 
 Le prototype priorise le dashboard, la carte, la recharge, l’historique, les tutoriels et le profil. En production, les premières intégrations à ajouter sont l’OTP réel, le provider Mobile Money compatible Tchad, le provider de cartes, les webhooks signés, la base de données métier et le support WhatsApp. Les prix affichés sont ceux du brief : création Standard 1 200 FCFA, Express 800 FCFA, commission de recharge 3 %, pack Snapchat+ Facile 3 000 FCFA.
+
+## Parcours ajoutés dans la seconde itération
+
+Les routes `/onboarding`, `/auth/login`, `/auth/otp` et `/auth/profile` couvrent les trois slides de découverte, le numéro tchadien, la vérification OTP simulée, la complétion du profil et l’acceptation des CGU. Les routes `/packs` et `/support` couvrent les offres Snapchat+ Facile, Starter international et Creator Ads, le choix opérateur, l’achat simulé, la FAQ dépliable, le formulaire de signalement et le support WhatsApp. La route `/technical` porte les états maintenance, hors connexion, paiement non confirmé, carte expirée et force update.
+
+Les procédures tRPC `cards`, `wallet`, `packs`, `tutorials` et `support` exposent les contrats nécessaires au branchement de la persistance et des providers. Elles renvoient volontairement des fixtures dans le preview courant ; le détail des remplacements production est documenté dans `PRODUCTION_INTEGRATIONS.md`.

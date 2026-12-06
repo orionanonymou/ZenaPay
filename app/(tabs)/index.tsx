@@ -43,7 +43,7 @@ export default function HomeScreen() {
             </View>
           </View>
 
-          <Pressable onPress={() => router.push("/(tabs)/tutorials")} style={({ pressed }) => [{ marginTop: 25, minHeight: 112, overflow: "hidden", borderRadius: 21, padding: 18, backgroundColor: colors.orange }, pressed && styles.pressed]}>
+          <Pressable onPress={() => router.push("/packs")} style={({ pressed }) => [{ marginTop: 25, minHeight: 112, overflow: "hidden", borderRadius: 21, padding: 18, backgroundColor: colors.orange }, pressed && styles.pressed]}>
             <View style={{ width: 210 }}><Text style={{ color: colors.navy, fontSize: 11, fontWeight: "900", letterSpacing: 1 }}>NOUVEAU PACK</Text><Text style={{ color: colors.navy, fontSize: 19, fontWeight: "900", marginTop: 6 }}>Snapchat+ Facile</Text><Text style={{ color: "#75500E", fontSize: 12, marginTop: 4 }}>Carte + tutoriel + support prioritaire 7 jours</Text></View>
             <View style={{ position: "absolute", right: 19, top: 31, width: 52, height: 52, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.55)", alignItems: "center", justifyContent: "center" }}><Ionicons name="sparkles" size={24} color={colors.navy} /></View>
           </Pressable>
