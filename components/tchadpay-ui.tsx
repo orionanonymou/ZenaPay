@@ -104,13 +104,13 @@ export function BalanceCard({ balance, card, onPress }: { balance: number; card:
   );
 }
 
-export function CardPreview({ card, onPress }: { card: VirtualCard; onPress?: () => void }) {
+export function CardPreview({ card, onPress, onReveal, sensitiveVisible = false }: { card: VirtualCard; onPress?: () => void; onReveal?: () => void; sensitiveVisible?: boolean }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.previewCard, card.status === "frozen" && styles.previewFrozen, pressed && styles.cardPressed]}>
       <View style={styles.previewHeader}><View><Text style={styles.previewBank}>TCHADPAY</Text><Text style={styles.previewTagline}>TRANSFERT ET PAIEMENT</Text></View><Text style={styles.previewVisa}>VISA</Text></View>
       <Text style={styles.previewHolder}>{card.holder}</Text>
-      <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>••••-••••-••••-{card.last4}</Text><Ionicons name="eye-outline" size={27} color={colors.blue} /></View>
-      <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>EXPIRE LE</Text><Text style={styles.previewMeta}>{card.expiry}</Text></View><View><Text style={styles.previewLabel}>CVV</Text><Text style={styles.previewMeta}>XXX</Text></View><View style={styles.previewStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.green : colors.red }]} /><Text style={styles.previewMeta}>{card.status === "active" ? "Active" : "Gelée"}</Text></View></View>
+      <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>{sensitiveVisible ? `0000-0000-0000-${card.last4}` : `••••-••••-••••-${card.last4}`}</Text><Pressable onPress={(event) => { event.stopPropagation(); onReveal?.(); }} hitSlop={10} accessibilityLabel="Afficher les informations sensibles"><Ionicons name={sensitiveVisible ? "eye-off-outline" : "eye-outline"} size={27} color={colors.blue} /></Pressable></View>
+      <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>EXPIRE LE</Text><Text style={styles.previewMeta}>{sensitiveVisible ? card.expiry : card.expiry}</Text></View><View><Text style={styles.previewLabel}>CVV</Text><Text style={styles.previewMeta}>{sensitiveVisible ? "328" : "XXX"}</Text></View><View style={styles.previewStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.green : colors.red }]} /><Text style={styles.previewMeta}>{card.status === "active" ? "Active" : "Gelée"}</Text></View></View>
       {card.status === "frozen" ? <View style={styles.frozenOverlay}><Ionicons name="snow" size={18} color={colors.blue} /><Text style={styles.frozenText}>Carte gelée</Text></View> : null}
     </Pressable>
   );
