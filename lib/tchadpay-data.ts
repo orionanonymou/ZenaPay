@@ -1,0 +1,109 @@
+export type CardType = "Standard" | "Express";
+export type CardStatus = "active" | "frozen";
+export type TransactionType = "topup" | "card_creation" | "subscription";
+
+export type VirtualCard = {
+  id: string;
+  type: CardType;
+  last4: string;
+  balance: number;
+  expiry: string;
+  status: CardStatus;
+  holder: string;
+};
+
+export type Transaction = {
+  id: string;
+  type: TransactionType;
+  label: string;
+  date: string;
+  amount: number;
+  status: "Réussi" | "En attente";
+  direction: "in" | "out";
+};
+
+export type Tutorial = {
+  id: string;
+  service: string;
+  title: string;
+  description: string;
+  duration: string;
+  color: string;
+  steps: string[];
+};
+
+export const DEMO_USER = {
+  firstName: "Amina",
+  fullName: "Amina Mahamat",
+  phone: "+235 66 42 18 90",
+};
+
+export const DEMO_CARD: VirtualCard = {
+  id: "card_001",
+  type: "Standard",
+  last4: "4821",
+  balance: 38500,
+  expiry: "09/28",
+  status: "active",
+  holder: "AMINA MAHAMAT",
+};
+
+export const DEMO_TRANSACTIONS: Transaction[] = [
+  { id: "tx_001", type: "topup", label: "Recharge Airtel Money", date: "Aujourd’hui, 10:42", amount: 25000, status: "Réussi", direction: "in" },
+  { id: "tx_002", type: "subscription", label: "Spotify Premium", date: "Hier, 18:20", amount: 6500, status: "Réussi", direction: "out" },
+  { id: "tx_003", type: "card_creation", label: "Création carte Standard", date: "12 juin 2026", amount: 1200, status: "Réussi", direction: "out" },
+  { id: "tx_004", type: "topup", label: "Recharge Moov Money", date: "09 juin 2026", amount: 20000, status: "Réussi", direction: "in" },
+  { id: "tx_005", type: "subscription", label: "Canva Pro", date: "02 juin 2026", amount: 4800, status: "Réussi", direction: "out" },
+];
+
+export const TUTORIALS: Tutorial[] = [
+  {
+    id: "snapchat",
+    service: "Snapchat+",
+    title: "Activer Snapchat+ en 3 minutes",
+    description: "Le guide le plus simple pour utiliser votre carte sur Snapchat.",
+    duration: "3 min",
+    color: "#F3B447",
+    steps: ["Ouvrez Snapchat et accédez à votre profil.", "Choisissez Snapchat+ puis le forfait souhaité.", "Saisissez les informations de votre carte TchadPay.", "Validez et profitez immédiatement de votre abonnement."],
+  },
+  {
+    id: "netflix",
+    service: "Netflix",
+    title: "Payer Netflix sans stress",
+    description: "Les étapes pour activer ou renouveler votre abonnement.",
+    duration: "4 min",
+    color: "#D72B36",
+    steps: ["Connectez-vous à votre compte Netflix.", "Ouvrez la page Compte puis Moyen de paiement.", "Ajoutez votre carte virtuelle TchadPay.", "Vérifiez le renouvellement automatique."],
+  },
+  {
+    id: "spotify",
+    service: "Spotify",
+    title: "Passer à Spotify Premium",
+    description: "Écoutez votre musique sans interruption.",
+    duration: "2 min",
+    color: "#21B26B",
+    steps: ["Ouvrez la page Premium de Spotify.", "Sélectionnez votre formule.", "Utilisez le numéro de carte affiché dans TchadPay.", "Confirmez le paiement."],
+  },
+  {
+    id: "canva",
+    service: "Canva",
+    title: "Canva Pro pour vos créations",
+    description: "Activez les outils Pro pour vos projets et vos visuels.",
+    duration: "3 min",
+    color: "#7A63E8",
+    steps: ["Accédez à Canva Pro depuis Canva.", "Choisissez un abonnement mensuel.", "Ajoutez votre carte TchadPay comme moyen de paiement.", "Commencez votre projet avec les outils Pro."],
+  },
+  {
+    id: "ads",
+    service: "Facebook Ads",
+    title: "Lancer une publicité Facebook",
+    description: "Rechargez votre carte puis pilotez votre campagne.",
+    duration: "5 min",
+    color: "#3279E8",
+    steps: ["Ouvrez le Gestionnaire de publicités.", "Ajoutez un moyen de paiement à votre compte.", "Saisissez les informations de votre carte.", "Définissez un petit budget et lancez votre campagne."],
+  },
+];
+
+export const formatCfa = (value: number) => `${value.toLocaleString("fr-FR")} FCFA`;
+
+export const formatShortCfa = (value: number) => `${value.toLocaleString("fr-FR")} F`;

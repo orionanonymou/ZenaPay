@@ -19,6 +19,10 @@ const MAPPING = {
   "paperplane.fill": "send",
   "chevron.left.forwardslash.chevron.right": "code",
   "chevron.right": "chevron-right",
+  "creditcard.fill": "credit-card",
+  "book.fill": "menu-book",
+  "chart.bar.fill": "bar-chart",
+  "person.fill": "person",
 } satisfies IconMapping;
 
 /**

@@ -1,0 +1,121 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+
+import { AppHeader, CardPreview, colors, Pill, PrimaryButton, SecondaryButton, SectionTitle, styles } from "@/components/tchadpay-ui";
+import { DEMO_CARD, formatCfa, type CardType } from "@/lib/tchadpay-data";
+import { ScreenContainer } from "@/components/screen-container";
+
+type CardsView = "list" | "choose" | "summary" | "details" | "recharge" | "recharge-pending" | "recharge-success" | "created";
+
+const creationFees: Record<CardType, number> = { Standard: 1200, Express: 800 };
+
+export default function CardsScreen() {
+  const params = useLocalSearchParams<{ action?: string }>();
+  const router = useRouter();
+  const requestedView: CardsView = params.action === "choose" ? "choose" : params.action === "recharge" ? "recharge" : "list";
+  const [view, setView] = useState<CardsView>(params.action === "choose" ? "choose" : params.action === "recharge" ? "recharge" : "list");
+  const [selectedType, setSelectedType] = useState<CardType>("Standard");
+  const [operator, setOperator] = useState<"Airtel Money" | "Moov Money">("Airtel Money");
+  const [amount, setAmount] = useState("25000");
+  const [card, setCard] = useState(DEMO_CARD);
+  const [revealed, setRevealed] = useState(false);
+  const activeView = view === "list" && requestedView !== "list" ? requestedView : view;
+  const [seconds, setSeconds] = useState(30);
+
+  useEffect(() => {
+    if (!revealed) return;
+    const timer = setInterval(() => setSeconds((current) => current > 0 ? current - 1 : 0), 1000);
+    return () => clearInterval(timer);
+  }, [revealed]);
+
+  const numericAmount = Math.max(0, Number(amount.replace(/\D/g, "")) || 0);
+  const fee = Math.round(numericAmount * 0.03);
+  const total = numericAmount + fee;
+
+  const header = useMemo(() => {
+    if (activeView === "list") return { title: "Mes cartes", subtitle: "Gérez vos cartes virtuelles" };
+    if (activeView === "choose") return { title: "Créer une carte", subtitle: "Choisissez la formule qui vous convient" };
+    if (activeView === "summary") return { title: "Récapitulatif", subtitle: "Vérifiez avant de continuer" };
+    if (activeView === "details") return { title: "Détails de la carte", subtitle: "Carte virtuelle •••• 4821" };
+    if (activeView === "recharge" || activeView === "recharge-pending" || activeView === "recharge-success") return { title: "Recharger la carte", subtitle: "Airtel Money ou Moov Money" };
+    return { title: "Carte créée", subtitle: "Votre carte est prête" };
+  }, [activeView]);
+
+  const renderList = () => (
+    <>
+      <CardPreview card={card} onPress={() => setView("details")} />
+      <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+        <View style={{ flex: 1, backgroundColor: colors.white, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>Solde disponible</Text><Text style={{ color: colors.text, fontSize: 18, fontWeight: "900", marginTop: 5 }}>{formatCfa(card.balance)}</Text></View>
+        <View style={{ flex: 1, backgroundColor: colors.white, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>Statut</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: card.status === "active" ? colors.green : colors.red }} /><Text style={{ color: colors.text, fontSize: 14, fontWeight: "800" }}>{card.status === "active" ? "Active" : "Gelée"}</Text></View></View>
+      </View>
+      <View style={{ marginTop: 26 }}><SectionTitle title="Actions" /><View style={{ backgroundColor: colors.white, borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border }}><MenuAction icon="add-circle-outline" title="Recharger ma carte" subtitle="Frais transparents de 3 %" onPress={() => setView("recharge")} /><MenuAction icon={card.status === "active" ? "snow-outline" : "sunny-outline"} title={card.status === "active" ? "Geler la carte" : "Dégeler la carte"} subtitle={card.status === "active" ? "Bloquer temporairement les paiements" : "Réactiver les paiements"} onPress={() => setCard((current) => ({ ...current, status: current.status === "active" ? "frozen" : "active" }))} /><MenuAction icon="eye-outline" title="Voir les informations sécurisées" subtitle="Numéro complet et CVV temporairement" onPress={() => { setRevealed(false); setView("details"); }} last /></View></View>
+      <View style={{ marginTop: 24 }}><SecondaryButton icon="add">Créer une autre carte</SecondaryButton></View>
+    </>
+  );
+
+  const renderChoose = () => (
+    <>
+      <Text style={{ color: colors.text, fontSize: 15, lineHeight: 22, marginBottom: 18 }}>Une carte virtuelle prête pour vos abonnements internationaux. Choisissez la formule qui correspond à votre besoin.</Text>
+      <ChoiceCard type="Standard" price={1200} selected={selectedType === "Standard"} onPress={() => setSelectedType("Standard")} description="Pour vos abonnements réguliers" features={["Visa virtuelle internationale", "Recharge Airtel ou Moov Money", "Support standard"]} />
+      <ChoiceCard type="Express" price={800} selected={selectedType === "Express"} onPress={() => setSelectedType("Express")} description="Simple et rapide pour commencer" features={["Activation prioritaire", "Recharge Mobile Money", "Support standard"]} />
+      <View style={{ marginTop: 16 }}><PrimaryButton icon="arrow-forward" onPress={() => setView("summary")}>Continuer avec {selectedType}</PrimaryButton></View>
+      <Text style={{ color: colors.muted, fontSize: 11, textAlign: "center", marginTop: 12 }}>Les frais de création sont affichés avant le paiement.</Text>
+    </>
+  );
+
+  const renderSummary = () => (
+    <>
+      <View style={{ backgroundColor: colors.blueSoft, borderRadius: 18, padding: 16, flexDirection: "row", gap: 11, alignItems: "center" }}><View style={{ width: 37, height: 37, borderRadius: 12, backgroundColor: colors.blue, alignItems: "center", justifyContent: "center" }}><Ionicons name="shield-checkmark" size={19} color={colors.white} /></View><View style={{ flex: 1 }}><Text style={{ color: colors.text, fontSize: 14, fontWeight: "800" }}>Paiement sécurisé</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}>Vous choisissez votre opérateur à l’étape suivante.</Text></View></View>
+      <View style={{ backgroundColor: colors.white, borderRadius: 18, padding: 18, marginTop: 16, borderWidth: 1, borderColor: colors.border }}><SummaryRow label="Type de carte" value={`Carte ${selectedType}`} /><SummaryRow label="Frais de création" value={formatCfa(creationFees[selectedType])} /><View style={{ height: 1, backgroundColor: colors.border, marginVertical: 14 }} /><SummaryRow label="Total à payer" value={formatCfa(creationFees[selectedType])} strong /></View>
+      <View style={{ marginTop: 20 }}><Text style={{ color: colors.text, fontSize: 15, fontWeight: "800", marginBottom: 12 }}>Choisissez votre opérateur</Text><OperatorChoice selected={operator === "Airtel Money"} label="Airtel Money" subtitle="Paiement mobile sécurisé" color="#E94A42" onPress={() => setOperator("Airtel Money")} /><OperatorChoice selected={operator === "Moov Money"} label="Moov Money" subtitle="Paiement mobile sécurisé" color="#4EAE62" onPress={() => setOperator("Moov Money")} /></View>
+      <View style={{ marginTop: 20 }}><PrimaryButton icon="lock-closed" onPress={() => setView("created")}>Payer {formatCfa(creationFees[selectedType])}</PrimaryButton></View>
+    </>
+  );
+
+  const renderCreated = () => (
+    <View style={{ alignItems: "center", paddingTop: 18 }}><View style={{ width: 70, height: 70, borderRadius: 26, backgroundColor: colors.greenSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="checkmark" size={38} color={colors.green} /></View><Text style={{ color: colors.text, fontSize: 25, fontWeight: "900", marginTop: 18 }}>Carte créée !</Text><Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 }}>Votre carte {selectedType} est prête. Vous pouvez déjà la recharger et l’utiliser pour vos abonnements.</Text><View style={{ width: "100%", marginTop: 25 }}><CardPreview card={{ ...card, type: selectedType }} /></View><View style={{ width: "100%", gap: 10, marginTop: 22 }}><PrimaryButton icon="eye-outline" onPress={() => { setCard((current) => ({ ...current, type: selectedType })); setView("details"); }}>Voir ma carte</PrimaryButton><SecondaryButton onPress={() => setView("recharge")}>Recharger maintenant</SecondaryButton></View></View>
+  );
+
+  const renderDetails = () => (
+    <>
+      <CardPreview card={card} />
+      <View style={{ backgroundColor: colors.white, borderRadius: 18, padding: 17, marginTop: 18, borderWidth: 1, borderColor: colors.border }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><View><Text style={{ color: colors.text, fontSize: 15, fontWeight: "800" }}>Informations sensibles</Text><Text style={{ color: colors.muted, fontSize: 11, marginTop: 4 }}>Ne les partagez jamais avec quelqu’un.</Text></View><Pill tone={revealed && seconds > 0 ? "orange" : "gray"}>{revealed && seconds > 0 ? `${seconds}s` : "Masquées"}</Pill></View>
+        <View style={{ flexDirection: "row", marginTop: 19, gap: 25 }}><DetailValue label="Numéro de carte" value={revealed && seconds > 0 ? "4821 9081 1234 4821" : "•••• •••• •••• 4821"} /><DetailValue label="CVV" value={revealed && seconds > 0 ? "328" : "•••"} /></View>
+        <View style={{ marginTop: 18 }}>{revealed && seconds > 0 ? <SecondaryButton icon="eye-off-outline" onPress={() => setRevealed(false)}>Masquer les informations</SecondaryButton> : <PrimaryButton icon="eye-outline" onPress={() => { setSeconds(30); setRevealed(true); }}>Afficher 30 secondes</PrimaryButton>}</View>
+      </View>
+      <View style={{ backgroundColor: colors.orangeSoft, borderRadius: 15, padding: 14, flexDirection: "row", gap: 10, marginTop: 14 }}><Ionicons name="information-circle" size={18} color="#A76606" /><Text style={{ flex: 1, color: "#75500E", fontSize: 12, lineHeight: 18 }}>Pour votre sécurité, les informations complètes sont automatiquement masquées après 30 secondes.</Text></View>
+      <View style={{ marginTop: 20 }}><SecondaryButton icon={card.status === "active" ? "snow-outline" : "sunny-outline"} onPress={() => setCard((current) => ({ ...current, status: current.status === "active" ? "frozen" : "active" }))}>{card.status === "active" ? "Geler la carte" : "Dégeler la carte"}</SecondaryButton></View>
+    </>
+  );
+
+  const renderRecharge = () => (
+    <>
+      <View style={{ backgroundColor: colors.white, borderRadius: 18, padding: 18, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 12 }}>Carte à recharger</Text><View style={{ flexDirection: "row", alignItems: "center", marginTop: 9, gap: 10 }}><View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: colors.blueSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="card" size={18} color={colors.blue} /></View><Text style={{ color: colors.text, fontSize: 15, fontWeight: "800" }}>Carte {card.type} ···· {card.last4}</Text></View></View>
+      <Text style={{ color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 24, marginBottom: 11 }}>Combien souhaitez-vous recharger ?</Text>
+      <View style={{ backgroundColor: colors.white, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 16 }}><TextInput value={amount} onChangeText={(value) => setAmount(value.replace(/\D/g, ""))} keyboardType="numeric" placeholder="Montant en FCFA" placeholderTextColor={colors.muted} style={{ color: colors.text, fontSize: 25, fontWeight: "900", paddingVertical: 8 }} /><Text style={{ color: colors.muted, fontSize: 11, marginTop: 3 }}>Minimum 1 000 FCFA</Text><View style={{ flexDirection: "row", gap: 8, marginTop: 17 }}>{[5000, 10000, 25000].map((value) => <Pressable key={value} onPress={() => setAmount(String(value))} style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 11, backgroundColor: Number(amount) === value ? colors.blueSoft : colors.bg, borderWidth: 1, borderColor: Number(amount) === value ? "#B7C8F6" : colors.border }}><Text style={{ color: Number(amount) === value ? colors.blue : colors.muted, fontSize: 12, fontWeight: "800" }}>{formatCfa(value).replace(" FCFA", "")}</Text></Pressable>)}</View></View>
+      <Text style={{ color: colors.text, fontSize: 15, fontWeight: "800", marginTop: 24, marginBottom: 11 }}>Choisissez votre opérateur</Text>
+      <OperatorChoice selected={operator === "Airtel Money"} label="Airtel Money" subtitle="Confirmation sur votre téléphone" color="#E94A42" onPress={() => setOperator("Airtel Money")} /><OperatorChoice selected={operator === "Moov Money"} label="Moov Money" subtitle="Confirmation sur votre téléphone" color="#4EAE62" onPress={() => setOperator("Moov Money")} />
+      <View style={{ backgroundColor: colors.white, borderRadius: 18, padding: 17, marginTop: 16, borderWidth: 1, borderColor: colors.border }}><SummaryRow label="Montant" value={formatCfa(numericAmount)} /><SummaryRow label="Frais de recharge (3 %)" value={formatCfa(fee)} /><View style={{ height: 1, backgroundColor: colors.border, marginVertical: 13 }} /><SummaryRow label="Total débité" value={formatCfa(total)} strong /></View>
+      <View style={{ marginTop: 18 }}><PrimaryButton icon="arrow-forward" disabled={numericAmount < 1000} onPress={() => setView("recharge-pending")}>Continuer vers le paiement</PrimaryButton></View>
+    </>
+  );
+
+  const renderRechargePending = () => (
+    <View style={{ alignItems: "center", paddingTop: 25 }}><View style={{ width: 70, height: 70, borderRadius: 26, backgroundColor: colors.orangeSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="phone-portrait-outline" size={34} color="#A76606" /></View><Text style={{ color: colors.text, fontSize: 24, fontWeight: "900", marginTop: 18 }}>Confirmation en cours</Text><Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 }}>Validez la demande de {formatCfa(total)} sur votre téléphone {operator}. Nous attendons la confirmation de l’opérateur.</Text><View style={{ width: "100%", backgroundColor: colors.white, borderRadius: 18, padding: 18, marginTop: 25, borderWidth: 1, borderColor: colors.border }}><SummaryRow label="Montant sur la carte" value={formatCfa(numericAmount)} /><SummaryRow label="Frais de recharge" value={formatCfa(fee)} /><SummaryRow label="Opérateur" value={operator} /></View><View style={{ width: "100%", marginTop: 22 }}><PrimaryButton icon="checkmark" onPress={() => setView("recharge-success")}>Simuler la confirmation</PrimaryButton></View><Text style={{ color: colors.muted, fontSize: 11, textAlign: "center", marginTop: 12 }}>En production, cette étape sera confirmée par webhook.</Text></View>
+  );
+
+  const renderRechargeSuccess = () => (
+    <View style={{ alignItems: "center", paddingTop: 25 }}><View style={{ width: 70, height: 70, borderRadius: 26, backgroundColor: colors.greenSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="checkmark" size={38} color={colors.green} /></View><Text style={{ color: colors.text, fontSize: 24, fontWeight: "900", marginTop: 18 }}>Recharge confirmée</Text><Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 8 }}>Votre demande de {formatCfa(numericAmount)} via {operator} a été confirmée.</Text><View style={{ width: "100%", backgroundColor: colors.white, borderRadius: 18, padding: 18, marginTop: 25, borderWidth: 1, borderColor: colors.border }}><SummaryRow label="Montant rechargé" value={formatCfa(numericAmount)} /><SummaryRow label="Frais" value={formatCfa(fee)} /><SummaryRow label="Nouveau solde" value={formatCfa(card.balance + numericAmount)} strong /></View><View style={{ width: "100%", marginTop: 22 }}><PrimaryButton onPress={() => { setCard((current) => ({ ...current, balance: current.balance + numericAmount })); router.replace("/(tabs)/cards"); }}>Retour à mes cartes</PrimaryButton></View></View>
+  );
+
+  return <ScreenContainer containerClassName="bg-[#F6F8FC]"><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 35 }}><AppHeader title={header.title} subtitle={header.subtitle} back={activeView !== "list"} />{activeView === "list" && <View style={{ paddingHorizontal: 20 }}>{renderList()}</View>}{activeView === "choose" && <View style={{ paddingHorizontal: 20 }}>{renderChoose()}</View>}{activeView === "summary" && <View style={{ paddingHorizontal: 20 }}>{renderSummary()}</View>}{activeView === "created" && <View style={{ paddingHorizontal: 20 }}>{renderCreated()}</View>}{activeView === "details" && <View style={{ paddingHorizontal: 20 }}>{renderDetails()}</View>}{activeView === "recharge" && <View style={{ paddingHorizontal: 20 }}>{renderRecharge()}</View>}{activeView === "recharge-pending" && <View style={{ paddingHorizontal: 20 }}>{renderRechargePending()}</View>}{activeView === "recharge-success" && <View style={{ paddingHorizontal: 20 }}>{renderRechargeSuccess()}</View>}</ScrollView></ScreenContainer>;
+}
+
+function MenuAction({ icon, title, subtitle, onPress, last = false }: { icon: keyof typeof Ionicons.glyphMap; title: string; subtitle: string; onPress?: () => void; last?: boolean }) { return <Pressable onPress={onPress} style={({ pressed }) => [{ flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }, pressed && styles.pressed]}><View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: colors.blueSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name={icon} size={18} color={colors.blue} /></View><View style={{ flex: 1 }}><Text style={{ color: colors.text, fontSize: 13, fontWeight: "800" }}>{title}</Text><Text style={{ color: colors.muted, fontSize: 11, marginTop: 3 }}>{subtitle}</Text></View><Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>; }
+function ChoiceCard({ type, price, selected, description, features, onPress }: { type: CardType; price: number; selected: boolean; description: string; features: string[]; onPress: () => void }) { return <Pressable onPress={onPress} style={[{ backgroundColor: colors.white, borderRadius: 20, padding: 17, borderWidth: 1.5, borderColor: selected ? colors.blue : colors.border, marginBottom: 12 }, selected && { backgroundColor: "#FAFBFF" }]}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}><View><View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={{ color: colors.text, fontSize: 17, fontWeight: "900" }}>Carte {type}</Text>{type === "Standard" && <Pill tone="orange">POPULAIRE</Pill>}</View><Text style={{ color: colors.muted, fontSize: 12, marginTop: 5 }}>{description}</Text></View><View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: selected ? colors.blue : colors.border, alignItems: "center", justifyContent: "center" }}>{selected && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.blue }} />}</View></View><Text style={{ color: colors.blue, fontSize: 21, fontWeight: "900", marginTop: 16 }}>{formatCfa(price)}</Text><View style={{ gap: 7, marginTop: 12 }}>{features.map((feature) => <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Ionicons name="checkmark-circle" size={15} color={colors.green} /><Text style={{ color: colors.muted, fontSize: 12 }}>{feature}</Text></View>)}</View></Pressable>; }
+function OperatorChoice({ selected, label, subtitle, color, onPress }: { selected: boolean; label: string; subtitle: string; color: string; onPress: () => void }) { return <Pressable onPress={onPress} style={[{ backgroundColor: colors.white, borderRadius: 16, padding: 14, marginBottom: 9, borderWidth: 1.5, borderColor: selected ? colors.blue : colors.border, flexDirection: "row", alignItems: "center", gap: 12 }, selected && { backgroundColor: "#FAFBFF" }]}><View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: color, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontSize: 12, fontWeight: "900" }}>{label === "Airtel Money" ? "A" : "M"}</Text></View><View style={{ flex: 1 }}><Text style={{ color: colors.text, fontSize: 13, fontWeight: "800" }}>{label}</Text><Text style={{ color: colors.muted, fontSize: 11, marginTop: 3 }}>{subtitle}</Text></View>{selected && <Ionicons name="checkmark-circle" size={21} color={colors.blue} />}</Pressable>; }
+function SummaryRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) { return <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginVertical: 5 }}><Text style={{ color: strong ? colors.text : colors.muted, fontSize: 13, fontWeight: strong ? "800" : "500" }}>{label}</Text><Text style={{ color: strong ? colors.blue : colors.text, fontSize: strong ? 17 : 13, fontWeight: "900" }}>{value}</Text></View>; }
+function DetailValue({ label, value }: { label: string; value: string }) { return <View style={{ flex: 1 }}><Text style={{ color: colors.muted, fontSize: 11 }}>{label}</Text><Text style={{ color: colors.text, fontSize: 14, fontWeight: "800", marginTop: 7, letterSpacing: 0.4 }}>{value}</Text></View>; }
