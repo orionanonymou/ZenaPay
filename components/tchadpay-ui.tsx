@@ -6,23 +6,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { VirtualCard } from "@/lib/tchadpay-data";
 import { formatCfa } from "@/lib/tchadpay-data";
+import { colors } from "@/lib/tchadpay-theme";
 
-export const colors = {
-  navy: "#0B1736",
-  blue: "#1746A2",
-  blueSoft: "#EAF0FF",
-  orange: "#F4A340",
-  orangeSoft: "#FFF2DD",
-  bg: "#F6F8FC",
-  text: "#0C1738",
-  muted: "#6F7890",
-  border: "#E4E8F0",
-  white: "#FFFFFF",
-  green: "#1E9E74",
-  greenSoft: "#E2F5EE",
-  red: "#D95252",
-  redSoft: "#FDEAEA",
-};
+export { colors } from "@/lib/tchadpay-theme";
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -30,8 +16,8 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
       <View style={styles.logoMark}>
         <View style={styles.logoDots}>
           <View style={[styles.dot, { backgroundColor: colors.orange }]} />
-          <View style={[styles.dot, { backgroundColor: colors.white }]} />
-          <View style={[styles.dot, { backgroundColor: colors.white }]} />
+          <View style={[styles.dot, { backgroundColor: colors.surface }]} />
+          <View style={[styles.dot, { backgroundColor: colors.surface }]} />
           <View style={[styles.dot, { backgroundColor: colors.orange }]} />
         </View>
       </View>
@@ -40,14 +26,14 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function AppHeader({ title, subtitle, back = false, right }: { title: string; subtitle?: string; back?: boolean; right?: ReactNode }) {
+export function AppHeader({ title, subtitle, back = false, right, onBack }: { title: string; subtitle?: string; back?: boolean; right?: ReactNode; onBack?: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) + 6 }]}>
       <View style={styles.headerLeft}>
         {back ? (
-          <Pressable onPress={() => router.back()} style={styles.backButton} accessibilityLabel="Retour">
+          <Pressable onPress={onBack ?? (() => router.back())} style={styles.backButton} accessibilityLabel="Retour">
             <Ionicons name="arrow-back" size={22} color={colors.text} />
           </Pressable>
         ) : <BrandMark compact />}
@@ -154,15 +140,15 @@ export const styles = StyleSheet.create({
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerTitle: { color: colors.text, fontSize: 22, fontWeight: "800", letterSpacing: -0.4 },
   headerSubtitle: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  backButton: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
-  iconButton: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.white, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
+  backButton: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
+  iconButton: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
   notificationDot: { position: "absolute", top: 8, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.orange, borderWidth: 1.5, borderColor: colors.white },
   sectionTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 13 },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   sectionAction: { color: colors.blue, fontSize: 13, fontWeight: "700" },
   primaryButton: { height: 52, borderRadius: 17, backgroundColor: colors.blue, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 20 },
   primaryButtonText: { color: colors.white, fontSize: 15, fontWeight: "800" },
-  secondaryButton: { height: 52, borderRadius: 17, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 20 },
+  secondaryButton: { height: 52, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 20 },
   secondaryButtonText: { color: colors.blue, fontSize: 15, fontWeight: "800" },
   disabledButton: { opacity: 0.45 },
   pressed: { opacity: 0.78 },
@@ -193,7 +179,7 @@ export const styles = StyleSheet.create({
   frozenText: { color: colors.white, fontSize: 10, fontWeight: "700" },
   pill: { alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 100 },
   pillText: { fontSize: 10, fontWeight: "800" },
-  actionTile: { flex: 1, minHeight: 88, padding: 13, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, justifyContent: "space-between" },
+  actionTile: { flex: 1, minHeight: 88, padding: 13, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, justifyContent: "space-between" },
   actionIcon: { width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   actionLabel: { color: colors.text, fontSize: 12, fontWeight: "800", marginTop: 8 },
   infoRow: { minHeight: 70, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: colors.border },

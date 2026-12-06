@@ -1,0 +1,20 @@
+import { Ionicons } from "@expo/vector-icons";
+import * as Print from "expo-print";
+import * as Sharing from "expo-sharing";
+import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Alert, Platform, ScrollView, Text, View } from "react-native";
+
+import { AppHeader, colors, Pill, PrimaryButton, SecondaryButton } from "@/components/tchadpay-ui";
+import { DEMO_TRANSACTIONS, formatCfa } from "@/lib/tchadpay-data";
+import { ScreenContainer } from "@/components/screen-container";
+
+export default function TransactionScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const transaction = DEMO_TRANSACTIONS.find((item) => item.id === id) ?? DEMO_TRANSACTIONS[0];
+  const [busy, setBusy] = useState(false);
+  const receiptHtml = `<html><body style="font-family:Arial;padding:30px;color:#0B1736"><h1>TchadPay</h1><p>Reçu de transaction</p><hr/><h2>${transaction.label}</h2><p>Date : ${transaction.date}</p><p>Statut : ${transaction.status}</p><h2>${transaction.direction === "in" ? "+" : "−"}${formatCfa(transaction.amount)}</h2><p>Référence : ${transaction.id}</p><p>Merci d’utiliser TchadPay.</p></body></html>`;
+  const sharePdf = async () => { setBusy(true); try { const file = await Print.printToFileAsync({ html: receiptHtml }); if (Platform.OS === "web") { await Print.printAsync({ html: receiptHtml }); } else if (await Sharing.isAvailableAsync()) { await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", dialogTitle: "Partager le reçu TchadPay", UTI: "com.adobe.pdf" }); } else { Alert.alert("Partage indisponible", `Le reçu PDF est disponible ici : ${file.uri}`); } } catch { Alert.alert("Erreur", "Impossible de générer le reçu pour le moment."); } finally { setBusy(false); } };
+  return <ScreenContainer containerClassName="bg-[#F6F8FC]"><ScrollView contentContainerStyle={{ paddingBottom: 35 }}><AppHeader title="Détail de l’opération" subtitle={transaction.id} back /><View style={{ paddingHorizontal: 20 }}><View style={{ backgroundColor: transaction.direction === "in" ? colors.greenSoft : colors.orangeSoft, borderRadius: 22, padding: 22, alignItems: "center" }}><View style={{ width: 58, height: 58, borderRadius: 20, backgroundColor: transaction.direction === "in" ? colors.green : colors.orange, alignItems: "center", justifyContent: "center" }}><Ionicons name={transaction.direction === "in" ? "arrow-down" : "arrow-up"} size={27} color={colors.white} /></View><Text style={{ color: colors.text, fontSize: 25, fontWeight: "900", marginTop: 14 }}>{transaction.direction === "in" ? "+" : "−"}{formatCfa(transaction.amount)}</Text><Pill tone={transaction.status === "Réussi" ? "green" : "orange"}>{transaction.status}</Pill></View><View style={{ backgroundColor: colors.surface, borderRadius: 19, padding: 18, marginTop: 17, borderWidth: 1, borderColor: colors.border }}><DetailRow label="Opération" value={transaction.label} /><DetailRow label="Date" value={transaction.date} /><DetailRow label="Type" value={transaction.type === "topup" ? "Recharge" : transaction.type === "subscription" ? "Paiement abonnement" : "Création de carte"} /><DetailRow label="Référence" value={transaction.id} last /></View><View style={{ gap: 10, marginTop: 22 }}><PrimaryButton disabled={busy} icon="download-outline" onPress={sharePdf}>{busy ? "Préparation du reçu..." : "Télécharger / partager le PDF"}</PrimaryButton><SecondaryButton icon="alert-circle-outline" onPress={() => Alert.alert("Signaler cette opération", "Votre signalement sera transmis au support avec la référence de cette transaction.")}>Cette opération semble incorrecte</SecondaryButton></View></View></ScrollView></ScreenContainer>;
+}
+function DetailRow({ label, value, last = false }: { label: string; value: string; last?: boolean }) { return <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 15, paddingVertical: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text><Text style={{ color: colors.text, fontSize: 13, fontWeight: "800", textAlign: "right", flex: 1 }}>{value}</Text></View>; }

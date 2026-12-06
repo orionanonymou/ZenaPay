@@ -3,17 +3,28 @@ import { Appearance, View, useColorScheme as useSystemColorScheme } from "react-
 import { colorScheme as nativewindColorScheme, vars } from "nativewind";
 
 import { SchemeColors, type ColorScheme } from "@/constants/theme";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { setTchadPayScheme } from "@/lib/tchadpay-theme";
 
 type ThemeContextValue = {
   colorScheme: ColorScheme;
   setColorScheme: (scheme: ColorScheme) => void;
+  themeMode: "system" | ColorScheme;
+  setThemeMode: (mode: "system" | ColorScheme) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useSystemColorScheme() === "dark" ? "dark" : "light";
-  const [colorScheme, setColorSchemeState] = useState<ColorScheme>(systemScheme);
+  const [themeMode, setThemeModeState] = useState<"system" | ColorScheme>("system");
+  const colorScheme = themeMode === "system" ? systemScheme : themeMode;
+
+  useEffect(() => {
+    AsyncStorage.getItem("tchadpay.themeMode").then((saved) => {
+      if (saved === "system" || saved === "light" || saved === "dark") setThemeModeState(saved);
+    });
+  }, []);
 
   const applyScheme = useCallback((scheme: ColorScheme) => {
     nativewindColorScheme.set(scheme);
@@ -30,12 +41,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setColorScheme = useCallback((scheme: ColorScheme) => {
-    setColorSchemeState(scheme);
-    applyScheme(scheme);
-  }, [applyScheme]);
+    setThemeModeState(scheme);
+    void AsyncStorage.setItem("tchadpay.themeMode", scheme);
+  }, []);
+
+  const setThemeMode = useCallback((mode: "system" | ColorScheme) => {
+    setThemeModeState(mode);
+    void AsyncStorage.setItem("tchadpay.themeMode", mode);
+  }, []);
 
   useEffect(() => {
     applyScheme(colorScheme);
+    setTchadPayScheme(colorScheme);
   }, [applyScheme, colorScheme]);
 
   const themeVariables = useMemo(
@@ -58,8 +75,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     () => ({
       colorScheme,
       setColorScheme,
+      themeMode,
+      setThemeMode,
     }),
-    [colorScheme, setColorScheme],
+    [colorScheme, setColorScheme, setThemeMode, themeMode],
   );
 
   return (

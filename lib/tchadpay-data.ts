@@ -48,6 +48,12 @@ export const DEMO_CARD: VirtualCard = {
   holder: "AMINA MAHAMAT",
 };
 
+export const DEMO_CARDS: VirtualCard[] = [
+  DEMO_CARD,
+  { id: "card_002", type: "Express", last4: "1904", balance: 12000, expiry: "02/29", status: "active", holder: "AMINA MAHAMAT" },
+  { id: "card_003", type: "Standard", last4: "7716", balance: 0, expiry: "11/28", status: "frozen", holder: "AMINA MAHAMAT" },
+];
+
 export const DEMO_TRANSACTIONS: Transaction[] = [
   { id: "tx_001", type: "topup", label: "Recharge Airtel Money", date: "Aujourd’hui, 10:42", amount: 25000, status: "Réussi", direction: "in" },
   { id: "tx_002", type: "subscription", label: "Spotify Premium", date: "Hier, 18:20", amount: 6500, status: "Réussi", direction: "out" },

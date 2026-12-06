@@ -23,7 +23,7 @@ export default function HomeScreen() {
 
           <View style={{ marginTop: 26 }}>
             <SectionTitle title="Ma carte active" action="Voir les détails" onAction={() => router.push("/(tabs)/cards")} />
-            <Pressable onPress={() => router.push("/(tabs)/cards")} style={({ pressed }) => [{ backgroundColor: colors.white, borderRadius: 18, padding: 15, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.border }, pressed && styles.pressed]}>
+            <Pressable onPress={() => router.push("/(tabs)/cards")} style={({ pressed }) => [{ backgroundColor: colors.surface, borderRadius: 18, padding: 15, flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.border }, pressed && styles.pressed]}>
               <View style={{ width: 43, height: 43, borderRadius: 14, backgroundColor: colors.blueSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="card" size={21} color={colors.blue} /></View>
               <View style={{ flex: 1, marginLeft: 12 }}><Text style={{ color: colors.text, fontSize: 14, fontWeight: "800" }}>Carte {DEMO_CARD.type}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 3 }}>•••• {DEMO_CARD.last4}  ·  Expire {DEMO_CARD.expiry}</Text></View>
               <View style={{ alignItems: "flex-end" }}><Text style={{ color: colors.text, fontSize: 14, fontWeight: "800" }}>{formatShortCfa(DEMO_CARD.balance)}</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.green }} /><Text style={{ color: colors.green, fontSize: 10, fontWeight: "700" }}>Active</Text></View></View>
@@ -32,7 +32,7 @@ export default function HomeScreen() {
 
           <View style={{ marginTop: 26 }}>
             <SectionTitle title="Dernières opérations" action="Tout voir" onAction={() => router.push("/(tabs)/history")} />
-            <View style={{ backgroundColor: colors.white, borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border }}>
+            <View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border }}>
               {DEMO_TRANSACTIONS.slice(0, 3).map((tx, index) => (
                 <Pressable key={tx.id} onPress={() => router.push("/(tabs)/history")} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", paddingVertical: 14, borderBottomWidth: index === 2 ? 0 : 1, borderBottomColor: colors.border }, pressed && styles.pressed]}>
                   <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: tx.direction === "in" ? colors.greenSoft : colors.orangeSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name={tx.direction === "in" ? "arrow-down" : "arrow-up"} size={18} color={tx.direction === "in" ? colors.green : "#A76606"} /></View>
