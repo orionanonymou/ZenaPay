@@ -107,10 +107,11 @@ export function BalanceCard({ balance, card, onPress }: { balance: number; card:
 export function CardPreview({ card, onPress }: { card: VirtualCard; onPress?: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.previewCard, card.status === "frozen" && styles.previewFrozen, pressed && styles.cardPressed]}>
-      <View style={styles.previewHeader}><BrandMark compact /><Text style={styles.previewType}>{card.type.toUpperCase()}</Text></View>
-      <Text style={styles.previewNumber}>••••  ••••  ••••  {card.last4}</Text>
-      <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>TITULAIRE</Text><Text style={styles.previewHolder}>{card.holder}</Text></View><View><Text style={styles.previewLabel}>EXP.</Text><Text style={styles.previewHolder}>{card.expiry}</Text></View><Ionicons name="card" size={28} color={colors.orange} /></View>
-      {card.status === "frozen" ? <View style={styles.frozenOverlay}><Ionicons name="snow" size={18} color={colors.white} /><Text style={styles.frozenText}>Carte gelée</Text></View> : null}
+      <View style={styles.previewHeader}><View><Text style={styles.previewBank}>TCHADPAY</Text><Text style={styles.previewTagline}>TRANSFERT ET PAIEMENT</Text></View><Text style={styles.previewVisa}>VISA</Text></View>
+      <Text style={styles.previewHolder}>{card.holder}</Text>
+      <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>••••-••••-••••-{card.last4}</Text><Ionicons name="eye-outline" size={27} color={colors.blue} /></View>
+      <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>EXPIRE LE</Text><Text style={styles.previewMeta}>{card.expiry}</Text></View><View><Text style={styles.previewLabel}>CVV</Text><Text style={styles.previewMeta}>XXX</Text></View><View style={styles.previewStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.green : colors.red }]} /><Text style={styles.previewMeta}>{card.status === "active" ? "Active" : "Gelée"}</Text></View></View>
+      {card.status === "frozen" ? <View style={styles.frozenOverlay}><Ionicons name="snow" size={18} color={colors.blue} /><Text style={styles.frozenText}>Carte gelée</Text></View> : null}
     </Pressable>
   );
 }
@@ -167,14 +168,19 @@ export const styles = StyleSheet.create({
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   cardPatternOne: { position: "absolute", width: 145, height: 145, borderRadius: 100, borderWidth: 1, borderColor: "rgba(244,163,64,0.28)", right: -45, top: -50 },
   cardPatternTwo: { position: "absolute", width: 100, height: 100, borderRadius: 100, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", right: 10, top: -14 },
-  previewCard: { minHeight: 212, borderRadius: 24, padding: 20, backgroundColor: colors.navy, position: "relative", overflow: "hidden" },
-  previewFrozen: { backgroundColor: "#49536B" },
-  previewHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  previewType: { color: colors.orange, fontSize: 11, fontWeight: "800", letterSpacing: 1.4 },
-  previewNumber: { color: colors.white, fontSize: 21, fontWeight: "700", letterSpacing: 1.6, marginTop: 40 },
-  previewBottom: { flexDirection: "row", alignItems: "flex-end", gap: 18, marginTop: 32 },
-  previewLabel: { color: "#AEB9D8", fontSize: 8, fontWeight: "700", letterSpacing: 1 },
-  previewHolder: { color: colors.white, fontSize: 11, fontWeight: "700", marginTop: 4 },
+  previewCard: { minHeight: 212, borderRadius: 24, padding: 20, backgroundColor: "#EEF0F2", borderWidth: 1, borderColor: "#D7DCE2", position: "relative", overflow: "hidden" },
+  previewFrozen: { backgroundColor: "#E2E5E8" },
+  previewHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  previewBank: { color: colors.blue, fontSize: 18, fontWeight: "900", letterSpacing: 1.1 },
+  previewTagline: { color: "#71809B", fontSize: 7, fontWeight: "800", letterSpacing: 0.7, marginTop: 2 },
+  previewVisa: { color: colors.blue, fontSize: 30, fontWeight: "900", fontStyle: "italic", letterSpacing: -1 },
+  previewNumberRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 25 },
+  previewNumber: { color: colors.blue, fontSize: 20, fontWeight: "800", letterSpacing: 1.2 },
+  previewBottom: { flexDirection: "row", alignItems: "flex-end", gap: 25, marginTop: 25 },
+  previewLabel: { color: "#7E8DAA", fontSize: 8, fontWeight: "800", letterSpacing: 0.8 },
+  previewHolder: { color: colors.blue, fontSize: 16, fontWeight: "700", marginTop: 9, letterSpacing: 0.5 },
+  previewMeta: { color: "#7E8DAA", fontSize: 13, fontWeight: "800", marginTop: 5 },
+  previewStatus: { marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 5 },
   frozenOverlay: { position: "absolute", right: 17, bottom: 17, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "rgba(0,0,0,0.22)", paddingHorizontal: 9, paddingVertical: 6, borderRadius: 100 },
   frozenText: { color: colors.white, fontSize: 10, fontWeight: "700" },
   pill: { alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 100 },

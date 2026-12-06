@@ -1,97 +1,53 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Appearance, View, useColorScheme as useSystemColorScheme } from "react-native";
+import { createContext, useContext, useEffect, useMemo } from "react";
+import { View } from "react-native";
 import { colorScheme as nativewindColorScheme, vars } from "nativewind";
 
 import { SchemeColors, type ColorScheme } from "@/constants/theme";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setTchadPayScheme } from "@/lib/tchadpay-theme";
 
 type ThemeContextValue = {
-  colorScheme: ColorScheme;
+  colorScheme: "light";
   setColorScheme: (scheme: ColorScheme) => void;
-  themeMode: "system" | ColorScheme;
-  setThemeMode: (mode: "system" | ColorScheme) => void;
+  themeMode: "light";
+  setThemeMode: (mode: "light") => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+/** TchadPay utilise volontairement une interface claire et stable sur toutes les plateformes. */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const systemScheme = useSystemColorScheme() === "dark" ? "dark" : "light";
-  const [themeMode, setThemeModeState] = useState<"system" | ColorScheme>("system");
-  const colorScheme = themeMode === "system" ? systemScheme : themeMode;
-
   useEffect(() => {
-    AsyncStorage.getItem("tchadpay.themeMode").then((saved) => {
-      if (saved === "system" || saved === "light" || saved === "dark") setThemeModeState(saved);
-    });
-  }, []);
-
-  const applyScheme = useCallback((scheme: ColorScheme) => {
-    nativewindColorScheme.set(scheme);
-    Appearance.setColorScheme?.(scheme);
+    nativewindColorScheme.set("light");
+    setTchadPayScheme("light");
     if (typeof document !== "undefined") {
-      const root = document.documentElement;
-      root.dataset.theme = scheme;
-      root.classList.toggle("dark", scheme === "dark");
-      const palette = SchemeColors[scheme];
-      Object.entries(palette).forEach(([token, value]) => {
-        root.style.setProperty(`--color-${token}`, value);
-      });
+      document.documentElement.dataset.theme = "light";
+      document.documentElement.classList.remove("dark");
     }
   }, []);
 
-  const setColorScheme = useCallback((scheme: ColorScheme) => {
-    setThemeModeState(scheme);
-    void AsyncStorage.setItem("tchadpay.themeMode", scheme);
-  }, []);
+  const value = useMemo<ThemeContextValue>(() => ({
+    colorScheme: "light",
+    themeMode: "light",
+    setColorScheme: () => undefined,
+    setThemeMode: () => undefined,
+  }), []);
+  const themeVariables = useMemo(() => vars({
+    "color-primary": SchemeColors.light.primary,
+    "color-background": SchemeColors.light.background,
+    "color-surface": SchemeColors.light.surface,
+    "color-foreground": SchemeColors.light.foreground,
+    "color-muted": SchemeColors.light.muted,
+    "color-border": SchemeColors.light.border,
+    "color-success": SchemeColors.light.success,
+    "color-warning": SchemeColors.light.warning,
+    "color-error": SchemeColors.light.error,
+  }), []);
 
-  const setThemeMode = useCallback((mode: "system" | ColorScheme) => {
-    setThemeModeState(mode);
-    void AsyncStorage.setItem("tchadpay.themeMode", mode);
-  }, []);
-
-  useEffect(() => {
-    applyScheme(colorScheme);
-    setTchadPayScheme(colorScheme);
-  }, [applyScheme, colorScheme]);
-
-  const themeVariables = useMemo(
-    () =>
-      vars({
-        "color-primary": SchemeColors[colorScheme].primary,
-        "color-background": SchemeColors[colorScheme].background,
-        "color-surface": SchemeColors[colorScheme].surface,
-        "color-foreground": SchemeColors[colorScheme].foreground,
-        "color-muted": SchemeColors[colorScheme].muted,
-        "color-border": SchemeColors[colorScheme].border,
-        "color-success": SchemeColors[colorScheme].success,
-        "color-warning": SchemeColors[colorScheme].warning,
-        "color-error": SchemeColors[colorScheme].error,
-      }),
-    [colorScheme],
-  );
-
-  const value = useMemo(
-    () => ({
-      colorScheme,
-      setColorScheme,
-      themeMode,
-      setThemeMode,
-    }),
-    [colorScheme, setColorScheme, setThemeMode, themeMode],
-  );
-
-  return (
-    <ThemeContext.Provider value={value}>
-      <View style={[{ flex: 1 }, themeVariables]}>{children}</View>
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}><View style={[{ flex: 1 }, themeVariables]}>{children}</View></ThemeContext.Provider>;
 }
 
 export function useThemeContext(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
-  if (!ctx) {
-    throw new Error("useThemeContext must be used within ThemeProvider");
-  }
+  if (!ctx) throw new Error("useThemeContext must be used within ThemeProvider");
   return ctx;
 }

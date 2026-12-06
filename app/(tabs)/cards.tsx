@@ -41,10 +41,10 @@ export default function CardsScreen() {
     if (activeView === "list") return { title: "Mes cartes", subtitle: "Gérez vos cartes virtuelles" };
     if (activeView === "choose") return { title: "Créer une carte", subtitle: "Choisissez la formule qui vous convient" };
     if (activeView === "summary") return { title: "Récapitulatif", subtitle: "Vérifiez avant de continuer" };
-    if (activeView === "details") return { title: "Détails de la carte", subtitle: "Carte virtuelle •••• 4821" };
+    if (activeView === "details") return { title: "Détails de la carte", subtitle: `Carte virtuelle •••• ${card.last4}` };
     if (activeView === "recharge" || activeView === "recharge-pending" || activeView === "recharge-success") return { title: "Recharger la carte", subtitle: "Airtel Money ou Moov Money" };
     return { title: "Carte créée", subtitle: "Votre carte est prête" };
-  }, [activeView]);
+  }, [activeView, card.last4]);
 
   const renderList = () => (
     <>
@@ -86,7 +86,7 @@ export default function CardsScreen() {
       <CardPreview card={card} />
       <View style={{ backgroundColor: colors.surface, borderRadius: 18, padding: 17, marginTop: 18, borderWidth: 1, borderColor: colors.border }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}><View><Text style={{ color: colors.text, fontSize: 15, fontWeight: "800" }}>Informations sensibles</Text><Text style={{ color: colors.muted, fontSize: 11, marginTop: 4 }}>Ne les partagez jamais avec quelqu’un.</Text></View><Pill tone={revealed && seconds > 0 ? "orange" : "gray"}>{revealed && seconds > 0 ? `${seconds}s` : "Masquées"}</Pill></View>
-        <View style={{ flexDirection: "row", marginTop: 19, gap: 25 }}><DetailValue label="Numéro de carte" value={revealed && seconds > 0 ? "4821 9081 1234 4821" : "•••• •••• •••• 4821"} /><DetailValue label="CVV" value={revealed && seconds > 0 ? "328" : "•••"} /></View>
+        <View style={{ flexDirection: "row", marginTop: 19, gap: 25 }}><DetailValue label="Numéro de carte" value={revealed && seconds > 0 ? `0000 0000 0000 ${card.last4}` : "•••• •••• •••• 4821"} /><DetailValue label="CVV" value={revealed && seconds > 0 ? "328" : "•••"} /></View>
         <View style={{ marginTop: 18 }}>{revealed && seconds > 0 ? <SecondaryButton icon="eye-off-outline" onPress={() => setRevealed(false)}>Masquer les informations</SecondaryButton> : <PrimaryButton icon="eye-outline" onPress={() => { setSeconds(30); setRevealed(true); }}>Afficher 30 secondes</PrimaryButton>}</View>
       </View>
       <View style={{ backgroundColor: colors.orangeSoft, borderRadius: 15, padding: 14, flexDirection: "row", gap: 10, marginTop: 14 }}><Ionicons name="information-circle" size={18} color="#A76606" /><Text style={{ flex: 1, color: "#75500E", fontSize: 12, lineHeight: 18 }}>Pour votre sécurité, les informations complètes sont automatiquement masquées après 30 secondes.</Text></View>
