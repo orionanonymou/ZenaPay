@@ -31,7 +31,7 @@ export function KycProvider({ children }: { children: React.ReactNode }) {
         upload.mutateAsync({ kind: "id", contentBase64: id.base64, contentType: id.contentType }),
         upload.mutateAsync({ kind: "selfie", contentBase64: selfie.base64, contentType: selfie.contentType }),
       ]);
-      await submitRemote.mutateAsync({ documentType: input.documentType, idDocumentKey: idUpload.key, selfieKey: selfieUpload.key });
+      await submitRemote.mutateAsync({ documentType: input.documentType, idDocumentKey: idUpload.key, selfieKey: selfieUpload.key, idDocumentSha256: idUpload.sha256, selfieSha256: selfieUpload.sha256 });
       await remote.refetch();
       return;
     }

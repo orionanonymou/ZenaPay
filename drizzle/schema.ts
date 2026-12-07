@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { index, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
@@ -19,17 +19,25 @@ export const kycSubmissions = mysqlTable("kyc_submissions", {
   documentType: mysqlEnum("documentType", ["cni", "passport", "driving_license"]).notNull(),
   idDocumentKey: varchar("idDocumentKey", { length: 512 }).notNull(),
   selfieKey: varchar("selfieKey", { length: 512 }).notNull(),
+  idDocumentSha256: varchar("idDocumentSha256", { length: 64 }),
+  selfieSha256: varchar("selfieSha256", { length: 64 }),
   rejectionReason: text("rejectionReason"),
   submittedAt: timestamp("submittedAt").defaultNow().notNull(),
   reviewedAt: timestamp("reviewedAt"),
   reviewedBy: int("reviewedBy"),
-});
+  expiresAt: timestamp("expiresAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({
+  userSubmittedIdx: index("kyc_submissions_user_submitted_idx").on(table.userId, table.submittedAt),
+  statusSubmittedIdx: index("kyc_submissions_status_submitted_idx").on(table.status, table.submittedAt),
+}));
 
 export const kycAuditLogs = mysqlTable("kyc_audit_logs", {
   id: int("id").autoincrement().primaryKey(),
   submissionId: int("submissionId").notNull(),
   adminUserId: int("adminUserId").notNull(),
-  action: mysqlEnum("action", ["approved", "rejected", "viewed"]).notNull(),
+  action: mysqlEnum("action", ["submitted", "approved", "rejected", "viewed", "viewed_document", "download_denied", "retention_deleted"]).notNull(),
   reason: text("reason"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });

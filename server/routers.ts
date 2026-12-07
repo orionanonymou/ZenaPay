@@ -2,15 +2,37 @@ import {
   getSessionCookieName,
   getSessionCookieOptions,
 } from "./_core/cookies";
+import { createHash } from "node:crypto";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { DEMO_CARD, DEMO_TRANSACTIONS, FAQS, PACKS, TUTORIALS } from "../lib/tchadpay-data";
 import { TRPCError } from "@trpc/server";
-import { createKycSubmission, getLatestKyc, listPendingKyc, reviewKyc, addKycViewAudit } from "./kyc-db";
+import { createKycSubmission, getKycSubmission, getLatestKyc, listPendingKyc, reviewKyc, addKycViewAudit } from "./kyc-db";
 import { storageGetSignedUrl, storagePut } from "./storage";
 import { demoCardProvider } from "./card-provider";
 import { notifyKycStatus } from "./kyc-notifications";
+
+const MAX_KYC_BYTES = 8 * 1024 * 1024;
+const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+function decodeAndValidateKycImage(contentBase64: string, contentType: (typeof ALLOWED_KYC_TYPES)[number]) {
+  const normalized = contentBase64.replace(/^data:[^;]+;base64,/, "");
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized)) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_BASE64_INVALID" });
+  }
+  const data = Buffer.from(normalized, "base64");
+  if (data.length === 0 || data.length > MAX_KYC_BYTES) {
+    throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "DOCUMENT_TROP_VOLUMINEUX" });
+  }
+  const isJpeg = contentType === "image/jpeg" && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff;
+  const isPng = contentType === "image/png" && data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const isWebp = contentType === "image/webp" && data.toString("ascii", 0, 4) === "RIFF" && data.toString("ascii", 8, 12) === "WEBP";
+  if (!isJpeg && !isPng && !isWebp) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_SIGNATURE_INVALID" });
+  }
+  return { data, sha256: createHash("sha256").update(data).digest("hex") };
+}
 
 export const appRouter = router({
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -81,15 +103,14 @@ export const appRouter = router({
   }),
   kyc: router({
     me: protectedProcedure.query(({ ctx }) => getLatestKyc(ctx.user.id)),
-    uploadDocument: protectedProcedure.input(z.object({ kind: z.enum(["id", "selfie"]), contentBase64: z.string().min(10), contentType: z.enum(["image/jpeg", "image/png", "image/webp"]) })).mutation(async ({ ctx, input }) => {
-      const data = Buffer.from(input.contentBase64.replace(/^data:[^;]+;base64,/, ""), "base64");
-      if (data.byteLength > 8 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Document trop volumineux" });
-      const result = await storagePut(`private/kyc/${ctx.user.id}/${input.kind}`, data, input.contentType);
-      return { key: result.key };
+    uploadDocument: protectedProcedure.input(z.object({ kind: z.enum(["id", "selfie"]), contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => {
+      const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType);
+      const result = await storagePut(`private/kyc/${ctx.user.id}/${input.kind}`, validated.data, input.contentType);
+      return { key: result.key, sha256: validated.sha256 };
     }),
-    submit: protectedProcedure.input(z.object({ documentType: z.enum(["cni", "passport", "driving_license"]), idDocumentKey: z.string().min(1), selfieKey: z.string().min(1) })).mutation(({ ctx, input }) => createKycSubmission({ userId: ctx.user.id, ...input })),
+    submit: protectedProcedure.input(z.object({ documentType: z.enum(["cni", "passport", "driving_license"]), idDocumentKey: z.string().min(1), selfieKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(({ ctx, input }) => { const prefix = `private/kyc/${ctx.user.id}/`; if (!input.idDocumentKey.startsWith(prefix) || !input.selfieKey.startsWith(prefix)) throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_KEY_INVALID" }); return createKycSubmission({ userId: ctx.user.id, ...input }); }),
     adminPending: adminProcedure.query(() => listPendingKyc()),
-    adminDocumentUrl: adminProcedure.input(z.object({ submissionId: z.number().int(), kind: z.enum(["id", "selfie"]), key: z.string().min(1) })).query(async ({ ctx, input }) => { await addKycViewAudit(input.submissionId, ctx.user.id); return { url: await storageGetSignedUrl(input.key) }; }),
+    adminDocumentUrl: adminProcedure.input(z.object({ submissionId: z.number().int().positive(), kind: z.enum(["id", "selfie"]) })).query(async ({ ctx, input }) => { const submission = await getKycSubmission(input.submissionId); if (!submission) throw new TRPCError({ code: "NOT_FOUND", message: "KYC_NOT_FOUND" }); await addKycViewAudit(input.submissionId, ctx.user.id); const key = input.kind === "id" ? submission.idDocumentKey : submission.selfieKey; return { url: await storageGetSignedUrl(key, { expiresInSeconds: 60 }) }; }),
     adminReview: adminProcedure.input(z.object({ submissionId: z.number().int(), status: z.enum(["approved", "rejected"]), reason: z.string().optional() })).mutation(async ({ ctx, input }) => { if (input.status === "rejected" && (!input.reason || input.reason.trim().length < 5)) throw new TRPCError({ code: "BAD_REQUEST", message: "Motif de rejet obligatoire" }); const userId = await reviewKyc({ ...input, adminUserId: ctx.user.id }); if (!userId) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); const notification = await notifyKycStatus({ userId, status: input.status, reason: input.reason }); return { ok: true, notification }; }),
   }),
 
