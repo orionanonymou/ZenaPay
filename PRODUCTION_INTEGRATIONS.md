@@ -21,3 +21,14 @@ Le starter utilise la base gérée du projet et le schéma utilisateur fourni. L
 ## Notifications et support
 
 Configurer Firebase Cloud Messaging côté mobile et les notifications de confirmation côté serveur. Remplacer l’alerte WhatsApp par le numéro officiel validé et conserver le formulaire de signalement comme fallback avec un SLA visible.
+
+
+## KYC Standard
+
+Le schéma `kyc_submissions` conserve uniquement les clés d’objets privés, jamais une URL publique. `kyc.uploadDocument` exige une session, limite chaque fichier à 8 Mo et écrit sous `private/kyc/{userId}`. L’interface admin demande une URL signée au moment de la consultation et chaque consultation/décision est écrite dans `kyc_audit_logs`.
+
+Le provider de cartes doit appeler `getLatestKyc(userId)` et refuser toute création ou recharge lorsque le statut n’est pas `approved`. Cette vérification serveur est l’autorité : l’état local sans session dans la preview ne peut pas autoriser un appel provider.
+
+Le contrat `server/kyc-notifications.ts` sépare les adaptateurs push et WhatsApp. Il faut brancher FCM/APNs, le registre de tokens, l’API WhatsApp Business, les retries idempotents et les templates approuvés avant production. La procédure admin renvoie explicitement l’état `pending` tant que ces adaptateurs ne sont pas configurés.
+
+Le plugin Expo Image Picker est configuré pour les permissions natives caméra et galerie. Les fichiers sont convertis en base64 uniquement pendant l’upload protégé ; le serveur conserve les clés privées.

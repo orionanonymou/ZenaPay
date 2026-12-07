@@ -49,3 +49,18 @@
 - [ ] Configurer le provider de cartes virtuelles, le chiffrement/tokenisation PAN-CVV et le contrôle PIN/biométrie.
 - [ ] Remplacer les fixtures tRPC par repositories Drizzle et migrer les tables métier.
 - [ ] Activer Firebase Cloud Messaging, le numéro WhatsApp officiel et le monitoring des paiements.
+
+
+## KYC Standard — livré dans le prototype
+
+- [x] L’utilisateur peut s’inscrire et se connecter sans KYC ; la création et la recharge de carte sont bloquées tant que le dernier dossier serveur n’est pas `approved`.
+- [x] Le parcours demande une photo recto de CNI, passeport ou permis de conduire en dernier recours, ainsi qu’un selfie ; un dossier rejeté peut être resoumis avec son motif.
+- [x] Les écrans utilisateur `/kyc` et admin `/admin/kyc` couvrent le dépôt, le statut, l’approbation et le rejet avec motif obligatoire.
+- [x] Les documents sont envoyés par `kyc.uploadDocument` vers une clé privée ; l’admin obtient uniquement une URL signée à durée limitée.
+- [x] Les procédures serveur et l’audit trail sont en place ; la migration officielle Drizzle `0001_kyc_submissions` et son snapshot/journal ont été générés.
+
+## KYC — branchements production restants
+
+- [ ] Remplacer l’adaptateur de démonstration de notifications par FCM/APNs et WhatsApp Business ; le contrat `server/kyc-notifications.ts` est en place.
+- [ ] Désactiver le fallback AsyncStorage de preview sans session dans la version distribuée.
+- [ ] Ajouter la liste admin persistée avec filtres par statut, pagination et historique complet des audits.

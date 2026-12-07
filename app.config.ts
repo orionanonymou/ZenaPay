@@ -105,6 +105,13 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-asset",
+    [
+      "expo-image-picker",
+      {
+        cameraPermission: "TchadPay utilise l’appareil photo pour vérifier votre identité.",
+        photosPermission: "TchadPay accède à vos photos uniquement pour votre dossier KYC.",
+      },
+    ],
     "expo-sharing",
     "expo-router",
     [

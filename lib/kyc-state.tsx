@@ -1,0 +1,46 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+
+import { trpc } from "@/lib/trpc";
+
+export type KycStatus = "pending" | "approved" | "rejected";
+export type KycDocumentType = "cni" | "passport" | "driving_license";
+export type KycSubmission = { id?: number; status: KycStatus; documentType: KycDocumentType; idDocumentUri: string; selfieUri: string; idDocumentKey?: string; selfieKey?: string; rejectionReason?: string; submittedAt?: string; reviewedAt?: string };
+const KEY = "tchadpay.kyc";
+const KycContext = createContext<{ submission: KycSubmission | null; source: "server" | "demo"; submit: (input: Omit<KycSubmission, "status" | "submittedAt">) => Promise<void>; review: (status: Extract<KycStatus, "approved" | "rejected">, reason?: string) => Promise<void> } | null>(null);
+
+async function toDataUrl(uri: string) {
+  const response = await fetch(uri);
+  const blob = await response.blob();
+  const contentType = blob.type === "image/png" || blob.type === "image/webp" ? blob.type : "image/jpeg";
+  const dataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error ?? new Error("Impossible de lire l’image")); reader.readAsDataURL(blob); });
+  return { base64: dataUrl.replace(/^data:[^;]+;base64,/, ""), contentType: contentType as "image/jpeg" | "image/png" | "image/webp" };
+}
+
+export function KycProvider({ children }: { children: React.ReactNode }) {
+  const [localSubmission, setLocalSubmission] = useState<KycSubmission | null>(null);
+  const remote = trpc.kyc.me.useQuery(undefined, { retry: false, staleTime: 30_000 });
+  const upload = trpc.kyc.uploadDocument.useMutation();
+  const submitRemote = trpc.kyc.submit.useMutation();
+  useEffect(() => { AsyncStorage.getItem(KEY).then((value) => { if (value) setLocalSubmission(JSON.parse(value) as KycSubmission); }).catch(() => undefined); }, []);
+  const persistLocal = async (next: KycSubmission) => { setLocalSubmission(next); await AsyncStorage.setItem(KEY, JSON.stringify(next)); };
+  const submit = async (input: Omit<KycSubmission, "status" | "submittedAt">) => {
+    if (remote.error?.data?.code !== "UNAUTHORIZED") {
+      const [id, selfie] = await Promise.all([toDataUrl(input.idDocumentUri), toDataUrl(input.selfieUri)]);
+      const [idUpload, selfieUpload] = await Promise.all([
+        upload.mutateAsync({ kind: "id", contentBase64: id.base64, contentType: id.contentType }),
+        upload.mutateAsync({ kind: "selfie", contentBase64: selfie.base64, contentType: selfie.contentType }),
+      ]);
+      await submitRemote.mutateAsync({ documentType: input.documentType, idDocumentKey: idUpload.key, selfieKey: selfieUpload.key });
+      await remote.refetch();
+      return;
+    }
+    // Preview sans session uniquement : le serveur demeure l’autorité en production.
+    await persistLocal({ ...input, status: "pending", submittedAt: new Date().toISOString(), rejectionReason: undefined });
+  };
+  const review = async (status: Extract<KycStatus, "approved" | "rejected">, reason?: string) => { if (localSubmission) await persistLocal({ ...localSubmission, status, rejectionReason: status === "rejected" ? reason : undefined, reviewedAt: new Date().toISOString() }); };
+  const submission = remote.data ? { id: remote.data.id, status: remote.data.status, documentType: remote.data.documentType, idDocumentUri: "", selfieUri: "", idDocumentKey: remote.data.idDocumentKey, selfieKey: remote.data.selfieKey, rejectionReason: remote.data.rejectionReason ?? undefined, submittedAt: remote.data.submittedAt ? new Date(remote.data.submittedAt).toISOString() : undefined, reviewedAt: remote.data.reviewedAt ? new Date(remote.data.reviewedAt).toISOString() : undefined } : localSubmission;
+  const value = useMemo(() => ({ submission, source: remote.data ? "server" as const : "demo" as const, submit, review }), [submission, remote.data]);
+  return <KycContext.Provider value={value}>{children}</KycContext.Provider>;
+}
+export function useKyc() { const value = useContext(KycContext); if (!value) throw new Error("useKyc must be used inside KycProvider"); return value; }
