@@ -32,3 +32,9 @@ Le provider de cartes doit appeler `getLatestKyc(userId)` et refuser toute créa
 Le contrat `server/kyc-notifications.ts` sépare les adaptateurs push et WhatsApp. Il faut brancher FCM/APNs, le registre de tokens, l’API WhatsApp Business, les retries idempotents et les templates approuvés avant production. La procédure admin renvoie explicitement l’état `pending` tant que ces adaptateurs ne sont pas configurés.
 
 Le plugin Expo Image Picker est configuré pour les permissions natives caméra et galerie. Les fichiers sont convertis en base64 uniquement pendant l’upload protégé ; le serveur conserve les clés privées.
+
+### Nettoyage EXIF et antivirus
+
+`server/kyc-security.ts` réoriente l’image selon son EXIF, la ré-encode avec `sharp` et ne recopie pas les métadonnées EXIF/XMP/IPTC/GPS. Le fichier original et le fichier nettoyé sont tous deux envoyés à ClamAV via le protocole `clamd INSTREAM`. Le pipeline est en refus fermé : sans `CLAMAV_HOST`, avec un daemon indisponible, en timeout ou sur détection `FOUND`, le document n’est pas stocké.
+
+La configuration serveur requise est `CLAMAV_HOST`, `CLAMAV_PORT` (défaut `3310`) et, facultativement, `CLAMAV_TIMEOUT_MS` (défaut 15 secondes). ClamAV doit être déployé sur un réseau privé, sans exposer le port 3310 à Internet, avec ses signatures régulièrement mises à jour. Aucun document réel ne doit être utilisé dans le preview ou les tests locaux.

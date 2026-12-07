@@ -234,4 +234,4 @@ export async function reviewKyc(input: ReviewInput) {
 
 ## 8. Écart entre l’existant et la cible
 
-Le dépôt possède maintenant les tables de base enrichies, les endpoints protégés, les URLs signées limitées à 60 secondes, la validation de signatures binaires, les empreintes SHA-256, la vérification de propriété des clés et une revue transactionnelle idempotente. Le nettoyage EXIF/antivirus, les notifications FCM/APNs et WhatsApp, ainsi que la politique de rétention automatisée restent à brancher avant l’utilisation de documents réels.
+Le dépôt possède maintenant les tables de base enrichies, les endpoints protégés, les URLs signées limitées à 60 secondes, la validation de signatures binaires, le ré-encodage sans métadonnées avec `sharp`, le scan ClamAV en refus fermé, les empreintes SHA-256, la vérification de propriété des clés et une revue transactionnelle idempotente. Les notifications FCM/APNs et WhatsApp ainsi que la politique de rétention automatisée restent à brancher avant l’utilisation de documents réels.

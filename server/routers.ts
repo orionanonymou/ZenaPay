@@ -2,7 +2,6 @@ import {
   getSessionCookieName,
   getSessionCookieOptions,
 } from "./_core/cookies";
-import { createHash } from "node:crypto";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
@@ -12,6 +11,7 @@ import { createKycSubmission, getKycSubmission, getLatestKyc, listPendingKyc, re
 import { storageGetSignedUrl, storagePut } from "./storage";
 import { demoCardProvider } from "./card-provider";
 import { notifyKycStatus } from "./kyc-notifications";
+import { sanitizeAndScanKycImage } from "./kyc-security";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -31,7 +31,7 @@ function decodeAndValidateKycImage(contentBase64: string, contentType: (typeof A
   if (!isJpeg && !isPng && !isWebp) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_SIGNATURE_INVALID" });
   }
-  return { data, sha256: createHash("sha256").update(data).digest("hex") };
+  return { data };
 }
 
 export const appRouter = router({
@@ -105,8 +105,9 @@ export const appRouter = router({
     me: protectedProcedure.query(({ ctx }) => getLatestKyc(ctx.user.id)),
     uploadDocument: protectedProcedure.input(z.object({ kind: z.enum(["id", "selfie"]), contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => {
       const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType);
-      const result = await storagePut(`private/kyc/${ctx.user.id}/${input.kind}`, validated.data, input.contentType);
-      return { key: result.key, sha256: validated.sha256 };
+      const sanitized = await sanitizeAndScanKycImage(validated.data, input.contentType);
+      const result = await storagePut(`private/kyc/${ctx.user.id}/${input.kind}`, sanitized.data, sanitized.contentType);
+      return { key: result.key, sha256: sanitized.sha256 };
     }),
     submit: protectedProcedure.input(z.object({ documentType: z.enum(["cni", "passport", "driving_license"]), idDocumentKey: z.string().min(1), selfieKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(({ ctx, input }) => { const prefix = `private/kyc/${ctx.user.id}/`; if (!input.idDocumentKey.startsWith(prefix) || !input.selfieKey.startsWith(prefix)) throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_KEY_INVALID" }); return createKycSubmission({ userId: ctx.user.id, ...input }); }),
     adminPending: adminProcedure.query(() => listPendingKyc()),
