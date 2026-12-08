@@ -1,0 +1,15 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { Text, TextInput, View } from "react-native";
+
+import { BrandMark, colors, PrimaryButton } from "@/components/tchadpay-ui";
+import { ScreenContainer } from "@/components/screen-container";
+import { trpc } from "@/lib/trpc";
+
+export default function AdminTwoFactorScreen() {
+  const router = useRouter();
+  const [code, setCode] = useState("");
+  const verify = trpc.adminAuth.verify2fa.useMutation({ onSuccess: () => router.replace("/admin" as never) });
+  return <ScreenContainer containerClassName="bg-[#F4F7FB]"><View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 24, maxWidth: 520, width: "100%", alignSelf: "center" }}><View style={{ alignItems: "center", marginBottom: 30 }}><BrandMark /><Text style={{ color: colors.muted, fontSize: 11, fontWeight: "900", letterSpacing: 1.1, marginTop: 12 }}>DOUBLE AUTHENTIFICATION</Text></View><View style={{ backgroundColor: colors.surface, borderRadius: 24, borderWidth: 1, borderColor: colors.border, padding: 24 }}><View style={{ width: 52, height: 52, borderRadius: 17, backgroundColor: colors.greenSoft, alignItems: "center", justifyContent: "center", marginBottom: 17 }}><Ionicons name="keypad-outline" size={23} color={colors.green} /></View><Text style={{ color: colors.text, fontSize: 23, fontWeight: "900" }}>Confirmez votre identité</Text><Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20, marginTop: 10 }}>Saisissez le code à six chiffres affiché par votre application d’authentification.</Text><TextInput value={code} onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" inputMode="numeric" autoFocus maxLength={6} placeholder="000000" placeholderTextColor={colors.muted} style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingVertical: 15, textAlign: "center", letterSpacing: 8, color: colors.text, fontSize: 22, fontWeight: "900", marginTop: 20, backgroundColor: "#FBFCFE" }} />{verify.error ? <Text style={{ color: colors.red, fontSize: 12, lineHeight: 18, marginTop: 12 }}>{verify.error.message}</Text> : null}<View style={{ marginTop: 18 }}><PrimaryButton icon="shield-checkmark-outline" disabled={verify.isPending || code.length !== 6} onPress={() => verify.mutate({ code })}>{verify.isPending ? "Validation…" : "Ouvrir le back-office"}</PrimaryButton></View><Text style={{ color: colors.muted, fontSize: 11, textAlign: "center", lineHeight: 17, marginTop: 16 }}>Le challenge expire automatiquement après quelques minutes. Aucun code n’est enregistré dans les logs.</Text></View></View></ScreenContainer>;
+}

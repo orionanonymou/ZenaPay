@@ -12,6 +12,7 @@ import { storageGetSignedUrl, storagePut } from "./storage";
 import { demoCardProvider } from "./card-provider";
 import { notifyKycStatus } from "./kyc-notifications";
 import { sanitizeAndScanKycImage } from "./kyc-security";
+import { beginAdminLogin, revokeAdminSession, verifyAdminChallenge } from "./admin-auth";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -48,6 +49,29 @@ export const appRouter = router({
       return {
         success: true,
       } as const;
+    }),
+  }),
+  adminAuth: router({
+    me: publicProcedure.query(({ ctx }) => (ctx.adminSession && ctx.user?.role === "admin" ? ctx.user : null)),
+    login: publicProcedure.input(z.object({ email: z.string().email().max(320), password: z.string().min(1).max(200) })).mutation(async ({ ctx, input }) => {
+      try {
+        return await beginAdminLogin(input.email, input.password, ctx.req, ctx.res);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "ADMIN_LOGIN_INVALID";
+        if (message === "ADMIN_AUTH_UNAVAILABLE") throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Authentification administrateur indisponible" });
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Identifiants administrateur invalides" });
+      }
+    }),
+    verify2fa: publicProcedure.input(z.object({ code: z.string().regex(/^\d{6}$/) })).mutation(async ({ ctx, input }) => {
+      try {
+        return await verifyAdminChallenge(input.code, ctx.req, ctx.res);
+      } catch {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Code 2FA invalide ou expiré" });
+      }
+    }),
+    logout: publicProcedure.mutation(async ({ ctx }) => {
+      await revokeAdminSession(ctx.req, ctx.res);
+      return { success: true as const };
     }),
   }),
 

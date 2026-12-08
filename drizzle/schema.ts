@@ -12,6 +12,30 @@ export const users = mysqlTable("users", {
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 
+export const adminCredentials = mysqlTable("admin_credentials", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  passwordHash: varchar("passwordHash", { length: 512 }).notNull(),
+  totpSecretCiphertext: text("totpSecretCiphertext").notNull(),
+  totpEnabled: int("totpEnabled").default(1).notNull(),
+  failedAttempts: int("failedAttempts").default(0).notNull(),
+  lockedUntil: timestamp("lockedUntil"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({ emailIdx: index("admin_credentials_email_idx").on(table.email) }));
+
+export const adminSessions = mysqlTable("admin_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  tokenHash: varchar("tokenHash", { length: 128 }).notNull().unique(),
+  userId: int("userId").notNull(),
+  kind: mysqlEnum("kind", ["challenge", "active"]).notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  lastSeenAt: timestamp("lastSeenAt"),
+  revokedAt: timestamp("revokedAt"),
+}, (table) => ({ userKindIdx: index("admin_sessions_user_kind_idx").on(table.userId, table.kind), expiryIdx: index("admin_sessions_expiry_idx").on(table.expiresAt) }));
+
 export const kycSubmissions = mysqlTable("kyc_submissions", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
@@ -44,6 +68,8 @@ export const kycAuditLogs = mysqlTable("kyc_audit_logs", {
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+export type AdminCredential = typeof adminCredentials.$inferSelect;
+export type AdminSession = typeof adminSessions.$inferSelect;
 export type KycSubmission = typeof kycSubmissions.$inferSelect;
 export type InsertKycSubmission = typeof kycSubmissions.$inferInsert;
 export type KycAuditLog = typeof kycAuditLogs.$inferSelect;

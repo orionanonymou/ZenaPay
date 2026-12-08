@@ -5,8 +5,8 @@ import { trpc } from "@/lib/trpc";
 
 export default function AdminLayout() {
   const pathname = usePathname();
-  const isPublicRoute = pathname.endsWith("/admin/login");
-  const session = trpc.auth.me.useQuery(undefined, { enabled: !isPublicRoute, staleTime: 30_000 });
+  const isPublicRoute = pathname.endsWith("/admin/login") || pathname.endsWith("/admin/2fa");
+  const session = trpc.adminAuth.me.useQuery(undefined, { enabled: !isPublicRoute, staleTime: 30_000 });
 
   if (isPublicRoute) {
     return <Slot />;

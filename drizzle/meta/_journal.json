@@ -22,6 +22,13 @@
       "when": 1796637470422,
       "tag": "0002_kyc_security_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1796726811223,
+      "tag": "0003_admin_auth",
+      "breakpoints": true
     }
   ]
 }
