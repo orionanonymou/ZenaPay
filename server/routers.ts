@@ -13,6 +13,7 @@ import { demoCardProvider } from "./card-provider";
 import { notifyKycStatus } from "./kyc-notifications";
 import { sanitizeAndScanKycImage } from "./kyc-security";
 import { beginAdminLogin, revokeAdminSession, verifyAdminChallenge } from "./admin-auth";
+import { getAdminDashboardActivity, getAdminDashboardSummary } from "./admin-dashboard";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -73,6 +74,11 @@ export const appRouter = router({
       await revokeAdminSession(ctx.req, ctx.res);
       return { success: true as const };
     }),
+  }),
+
+  adminDashboard: router({
+    summary: adminProcedure.query(() => getAdminDashboardSummary()),
+    activity: adminProcedure.query(() => getAdminDashboardActivity()),
   }),
 
   // Prototype contracts: replace fixture resolvers with provider/database adapters in production.
