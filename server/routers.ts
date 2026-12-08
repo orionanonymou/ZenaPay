@@ -7,7 +7,7 @@ import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_
 import { z } from "zod";
 import { DEMO_CARD, DEMO_TRANSACTIONS, FAQS, PACKS, TUTORIALS } from "../lib/tchadpay-data";
 import { TRPCError } from "@trpc/server";
-import { createKycSubmission, getKycSubmission, getLatestKyc, listPendingKyc, reviewKyc, addKycViewAudit } from "./kyc-db";
+import { createKycSubmission, getAdminKycDetail, getKycSubmission, getLatestKyc, listAdminKyc, listKycAudit, listPendingKyc, reviewKyc, addKycViewAudit } from "./kyc-db";
 import { storageGetSignedUrl, storagePut } from "./storage";
 import { demoCardProvider } from "./card-provider";
 import { notifyKycStatus } from "./kyc-notifications";
@@ -134,6 +134,11 @@ export const appRouter = router({
       return { key: result.key, sha256: sanitized.sha256 };
     }),
     submit: protectedProcedure.input(z.object({ documentType: z.enum(["cni", "passport", "driving_license"]), idDocumentKey: z.string().min(1), selfieKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(({ ctx, input }) => { const prefix = `private/kyc/${ctx.user.id}/`; if (!input.idDocumentKey.startsWith(prefix) || !input.selfieKey.startsWith(prefix)) throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_KEY_INVALID" }); return createKycSubmission({ userId: ctx.user.id, ...input }); }),
+    adminList: adminProcedure.input(z.object({ status: z.enum(["pending", "approved", "rejected"]).optional(), documentType: z.enum(["cni", "passport", "driving_license"]).optional(), search: z.string().max(120).optional(), cursor: z.string().max(512).optional(), limit: z.number().int().min(1).max(50).default(20) })).query(async ({ input }) => {
+      try { return await listAdminKyc(input); } catch (error) { if (error instanceof Error && error.message === "KYC_CURSOR_INVALID") throw new TRPCError({ code: "BAD_REQUEST", message: "Curseur de pagination invalide" }); throw error; }
+    }),
+    adminDetail: adminProcedure.input(z.object({ submissionId: z.number().int().positive() })).query(({ input }) => getAdminKycDetail(input.submissionId)),
+    adminAudit: adminProcedure.input(z.object({ submissionId: z.number().int().positive() })).query(({ input }) => listKycAudit(input.submissionId)),
     adminPending: adminProcedure.query(() => listPendingKyc()),
     adminDocumentUrl: adminProcedure.input(z.object({ submissionId: z.number().int().positive(), kind: z.enum(["id", "selfie"]) })).query(async ({ ctx, input }) => { const submission = await getKycSubmission(input.submissionId); if (!submission) throw new TRPCError({ code: "NOT_FOUND", message: "KYC_NOT_FOUND" }); await addKycViewAudit(input.submissionId, ctx.user.id); const key = input.kind === "id" ? submission.idDocumentKey : submission.selfieKey; return { url: await storageGetSignedUrl(key, { expiresInSeconds: 60 }) }; }),
     adminReview: adminProcedure.input(z.object({ submissionId: z.number().int(), status: z.enum(["approved", "rejected"]), reason: z.string().optional() })).mutation(async ({ ctx, input }) => { if (input.status === "rejected" && (!input.reason || input.reason.trim().length < 5)) throw new TRPCError({ code: "BAD_REQUEST", message: "Motif de rejet obligatoire" }); const userId = await reviewKyc({ ...input, adminUserId: ctx.user.id }); if (!userId) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); const notification = await notifyKycStatus({ userId, status: input.status, reason: input.reason }); return { ok: true, notification }; }),
