@@ -31,5 +31,5 @@ export async function getBiometricSupport() {
 }
 export async function authenticateBiometric() {
   if (Platform.OS === "web") return { success: false, error: "web" };
-  return LocalAuthentication.authenticateAsync({ promptMessage: "Déverrouiller TchadPay", cancelLabel: "Annuler", disableDeviceFallback: false });
+  return LocalAuthentication.authenticateAsync({ promptMessage: "Déverrouiller ZenaPay", cancelLabel: "Annuler", disableDeviceFallback: false });
 }

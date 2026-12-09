@@ -6,11 +6,11 @@ import { colors, PrimaryButton, SecondaryButton } from "@/components/tchadpay-ui
 import { ScreenContainer } from "@/components/screen-container";
 
 const content = {
-  maintenance: { icon: "construct-outline" as const, tone: colors.orange, title: "TchadPay revient bientôt", body: "Une courte maintenance est en cours pour améliorer la sécurité de vos paiements.", action: "Réessayer" },
+  maintenance: { icon: "construct-outline" as const, tone: colors.orange, title: "ZenaPay revient bientôt", body: "Une courte maintenance est en cours pour améliorer la sécurité de vos paiements.", action: "Réessayer" },
   offline: { icon: "cloud-offline-outline" as const, tone: colors.blue, title: "Pas de connexion internet", body: "Vérifiez votre connexion puis réessayez. Vos informations restent protégées.", action: "Réessayer" },
   payment: { icon: "alert-circle-outline" as const, tone: colors.red, title: "Paiement non confirmé", body: "Nous n’avons pas reçu la confirmation de l’opérateur. Ne relancez pas le paiement tout de suite.", action: "Voir l’aide" },
   expired: { icon: "calendar-outline" as const, tone: colors.orange, title: "Votre carte arrive à expiration", body: "Renouvelez votre carte avant la date affichée pour continuer vos abonnements sans interruption.", action: "Renouveler" },
-  update: { icon: "download-outline" as const, tone: colors.blue, title: "Mise à jour disponible", body: "Une nouvelle version de TchadPay améliore la stabilité et la sécurité de l’application.", action: "Mettre à jour" },
+  update: { icon: "download-outline" as const, tone: colors.blue, title: "Mise à jour disponible", body: "Une nouvelle version de ZenaPay améliore la stabilité et la sécurité de l’application.", action: "Mettre à jour" },
 };
 
 export default function TechnicalScreen() {

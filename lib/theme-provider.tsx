@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { colorScheme as nativewindColorScheme, vars } from "nativewind";
 
 import { SchemeColors, type ColorScheme } from "@/constants/theme";
-import { setTchadPayScheme } from "@/lib/tchadpay-theme";
+import { setZenaPayScheme } from "@/lib/tchadpay-theme";
 
 type ThemeContextValue = {
   colorScheme: "light";
@@ -14,11 +14,11 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-/** TchadPay utilise volontairement une interface claire et stable sur toutes les plateformes. */
+/** ZenaPay utilise volontairement une interface claire et stable sur toutes les plateformes. */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     nativewindColorScheme.set("light");
-    setTchadPayScheme("light");
+    setZenaPayScheme("light");
     if (typeof document !== "undefined") {
       document.documentElement.dataset.theme = "light";
       document.documentElement.classList.remove("dark");

@@ -71,7 +71,7 @@ export const TUTORIALS: Tutorial[] = [
     description: "Le guide le plus simple pour utiliser votre carte sur Snapchat.",
     duration: "3 min",
     color: "#F3B447",
-    steps: ["Ouvrez Snapchat et accédez à votre profil.", "Choisissez Snapchat+ puis le forfait souhaité.", "Saisissez les informations de votre carte TchadPay.", "Validez et profitez immédiatement de votre abonnement."],
+    steps: ["Ouvrez Snapchat et accédez à votre profil.", "Choisissez Snapchat+ puis le forfait souhaité.", "Saisissez les informations de votre carte ZenaPay.", "Validez et profitez immédiatement de votre abonnement."],
   },
   {
     id: "netflix",
@@ -80,7 +80,7 @@ export const TUTORIALS: Tutorial[] = [
     description: "Les étapes pour activer ou renouveler votre abonnement.",
     duration: "4 min",
     color: "#D72B36",
-    steps: ["Connectez-vous à votre compte Netflix.", "Ouvrez la page Compte puis Moyen de paiement.", "Ajoutez votre carte virtuelle TchadPay.", "Vérifiez le renouvellement automatique."],
+    steps: ["Connectez-vous à votre compte Netflix.", "Ouvrez la page Compte puis Moyen de paiement.", "Ajoutez votre carte virtuelle ZenaPay.", "Vérifiez le renouvellement automatique."],
   },
   {
     id: "spotify",
@@ -89,7 +89,7 @@ export const TUTORIALS: Tutorial[] = [
     description: "Écoutez votre musique sans interruption.",
     duration: "2 min",
     color: "#21B26B",
-    steps: ["Ouvrez la page Premium de Spotify.", "Sélectionnez votre formule.", "Utilisez le numéro de carte affiché dans TchadPay.", "Confirmez le paiement."],
+    steps: ["Ouvrez la page Premium de Spotify.", "Sélectionnez votre formule.", "Utilisez le numéro de carte affiché dans ZenaPay.", "Confirmez le paiement."],
   },
   {
     id: "canva",
@@ -98,7 +98,7 @@ export const TUTORIALS: Tutorial[] = [
     description: "Activez les outils Pro pour vos projets et vos visuels.",
     duration: "3 min",
     color: "#7A63E8",
-    steps: ["Accédez à Canva Pro depuis Canva.", "Choisissez un abonnement mensuel.", "Ajoutez votre carte TchadPay comme moyen de paiement.", "Commencez votre projet avec les outils Pro."],
+    steps: ["Accédez à Canva Pro depuis Canva.", "Choisissez un abonnement mensuel.", "Ajoutez votre carte ZenaPay comme moyen de paiement.", "Commencez votre projet avec les outils Pro."],
   },
   {
     id: "ads",

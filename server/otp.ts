@@ -44,7 +44,7 @@ function generateCode() { return String(randomInt(0, 1_000_000)).padStart(6, "0"
 
 async function deliverOtp(phone: string, code: string) {
   if (!ENV.otpSmsUrl || !ENV.otpSmsApiKey) throw new Error("OTP_DELIVERY_NOT_CONFIGURED");
-  const response = await fetch(ENV.otpSmsUrl, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${ENV.otpSmsApiKey}` }, body: JSON.stringify({ to: phone, senderId: "TCHADPAY", message: `Votre code TchadPay est ${code}. Il expire dans 5 minutes.` }) });
+  const response = await fetch(ENV.otpSmsUrl, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${ENV.otpSmsApiKey}` }, body: JSON.stringify({ to: phone, senderId: "ZENAPAY", message: `Votre code ZenaPay est ${code}. Il expire dans 5 minutes.` }) });
   if (!response.ok) throw new Error("OTP_DELIVERY_FAILED");
 }
 

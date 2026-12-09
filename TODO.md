@@ -111,4 +111,14 @@
 - [x] Après vérification, un utilisateur OTP est créé ou mis à jour et reçoit le cookie de session HttpOnly existant.
 - [x] Aucun OTP n’est renvoyé dans la réponse HTTP ni écrit dans les logs.
 
+## Niveaux KYC, badges et catalogue de cartes — lot en cours
+
+- [x] Ajouter les niveaux stricts `unverified`, `standard` et `advanced`, le badge renvoyé par `kyc.me` et les contrôles d’émission Express/Standard côté tRPC.
+- [x] Ajouter les colonnes de justificatifs avancés, le bucket privé `kyc-documents` et les URLs signées courtes côté serveur.
+- [x] Ajouter les contraintes SQL empêchant Express sans Standard/Avancé et Standard sans Avancé.
+- [x] Ajouter le catalogue Supabase `card_plans` avec les offres Express 1 mois et Standard 3 mois, leurs frais et plafonds ; les données sont appliquées dans le projet `ZenaPay`.
+- [x] Persister `card_plan_id` sur les cartes et afficher les offres actives sur l’écran mobile Cartes.
+- [ ] Ajouter l’écran mobile de dépôt des deux justificatifs avancés et l’écran admin de gestion éditable des plans.
+- [ ] Brancher la sélection visuelle complète des cartes fournies sans exposer de données fictives du modèle.
+
 > Le projet Supabase `ZenaPay` est désormais la base cible. Les repositories métier, l’authentification OTP et l’administration utilisent Supabase ; les derniers chantiers sont les intégrations de production, la suppression des fixtures mobiles et le durcissement PIN/biométrie.

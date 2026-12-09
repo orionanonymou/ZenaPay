@@ -1,4 +1,4 @@
-export type TchadPayScheme = "light" | "dark";
+export type ZenaPayScheme = "light" | "dark";
 
 export const colors = {
   navy: "#0B1736",
@@ -37,6 +37,6 @@ const dark = {
   redSoft: "#4B252D",
 };
 
-export function setTchadPayScheme(scheme: TchadPayScheme) {
+export function setZenaPayScheme(scheme: ZenaPayScheme) {
   Object.assign(colors, scheme === "dark" ? dark : light);
 }

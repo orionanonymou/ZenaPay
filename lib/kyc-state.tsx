@@ -5,7 +5,7 @@ import { trpc } from "@/lib/trpc";
 
 export type KycStatus = "pending" | "approved" | "rejected";
 export type KycDocumentType = "cni" | "passport" | "driving_license";
-export type KycSubmission = { id?: number; status: KycStatus; documentType: KycDocumentType; idDocumentUri: string; selfieUri: string; idDocumentKey?: string; selfieKey?: string; rejectionReason?: string; submittedAt?: string; reviewedAt?: string };
+export type KycSubmission = { id?: number; status: KycStatus; kycTier?: "unverified" | "standard" | "advanced"; documentType: KycDocumentType; idDocumentUri: string; selfieUri: string; idDocumentKey?: string; selfieKey?: string; rejectionReason?: string; submittedAt?: string; reviewedAt?: string };
 const KEY = "tchadpay.kyc";
 const KycContext = createContext<{ submission: KycSubmission | null; source: "server" | "demo"; submit: (input: Omit<KycSubmission, "status" | "submittedAt">) => Promise<void>; review: (status: Extract<KycStatus, "approved" | "rejected">, reason?: string) => Promise<void> } | null>(null);
 
@@ -40,7 +40,8 @@ export function KycProvider({ children }: { children: React.ReactNode }) {
     await persistLocal({ ...input, status: "pending", submittedAt: new Date().toISOString(), rejectionReason: undefined });
   };
   const review = async (status: Extract<KycStatus, "approved" | "rejected">, reason?: string) => { if (localSubmission) await persistLocal({ ...localSubmission, status, rejectionReason: status === "rejected" ? reason : undefined, reviewedAt: new Date().toISOString() }); };
-  const submission = remote.data ? { id: remote.data.id, status: remote.data.status, documentType: remote.data.documentType, idDocumentUri: "", selfieUri: "", idDocumentKey: remote.data.idDocumentKey, selfieKey: remote.data.selfieKey, rejectionReason: remote.data.rejectionReason ?? undefined, submittedAt: remote.data.submittedAt ? new Date(remote.data.submittedAt).toISOString() : undefined, reviewedAt: remote.data.reviewedAt ? new Date(remote.data.reviewedAt).toISOString() : undefined } : localSubmission;
+  const remoteSubmission = remote.data && "documentType" in remote.data ? remote.data : null;
+  const submission = remoteSubmission ? { id: remoteSubmission.id, status: remoteSubmission.status, kycTier: remoteSubmission.kycTier ?? "unverified", documentType: remoteSubmission.documentType, idDocumentUri: "", selfieUri: "", idDocumentKey: remoteSubmission.idDocumentKey, selfieKey: remoteSubmission.selfieKey, rejectionReason: remoteSubmission.rejectionReason ?? undefined, submittedAt: remoteSubmission.submittedAt ? new Date(remoteSubmission.submittedAt).toISOString() : undefined, reviewedAt: remoteSubmission.reviewedAt ? new Date(remoteSubmission.reviewedAt).toISOString() : undefined } : localSubmission;
   const value = useMemo(() => ({ submission, source: remote.data ? "server" as const : "demo" as const, submit, review }), [submission, remote.data]);
   return <KycContext.Provider value={value}>{children}</KycContext.Provider>;
 }

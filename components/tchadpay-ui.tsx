@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { PropsWithChildren, ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { VirtualCard } from "@/lib/tchadpay-data";
@@ -13,15 +13,8 @@ export { colors } from "@/lib/tchadpay-theme";
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <View style={styles.brandRow}>
-      <View style={styles.logoMark}>
-        <View style={styles.logoDots}>
-          <View style={[styles.dot, { backgroundColor: colors.orange }]} />
-          <View style={[styles.dot, { backgroundColor: colors.surface }]} />
-          <View style={[styles.dot, { backgroundColor: colors.surface }]} />
-          <View style={[styles.dot, { backgroundColor: colors.orange }]} />
-        </View>
-      </View>
-      {!compact && <Text style={styles.brandName}>TchadPay</Text>}
+      <Image source={require("@/assets/zenapay/logo-mark.jpeg")} style={styles.logoImage} />
+      {!compact && <Text style={styles.brandName}>ZenaPay</Text>}
     </View>
   );
 }
@@ -107,7 +100,7 @@ export function BalanceCard({ balance, card, onPress }: { balance: number; card:
 export function CardPreview({ card, onPress, onReveal, sensitiveVisible = false }: { card: VirtualCard; onPress?: () => void; onReveal?: () => void; sensitiveVisible?: boolean }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.previewCard, card.status === "frozen" && styles.previewFrozen, pressed && styles.cardPressed]}>
-      <View style={styles.previewHeader}><View><Text style={styles.previewBank}>TCHADPAY</Text><Text style={styles.previewTagline}>TRANSFERT ET PAIEMENT</Text></View><Text style={styles.previewVisa}>VISA</Text></View>
+      <View style={styles.previewHeader}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Image source={require("@/assets/zenapay/logo-mark.jpeg")} style={styles.cardLogo} /><View><Text style={styles.previewBank}>ZenaPay</Text><Text style={styles.previewTagline}>SIMPLE. SÉCURISÉ. SANS FRONTIÈRES.</Text></View></View><Text style={styles.previewVisa}>VISA</Text></View>
       <Text style={styles.previewHolder}>{card.holder}</Text>
       <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>{sensitiveVisible ? `0000-0000-0000-${card.last4}` : `••••-••••-••••-${card.last4}`}</Text><Pressable onPress={(event) => { event.stopPropagation(); onReveal?.(); }} hitSlop={10} accessibilityLabel="Afficher les informations sensibles"><Ionicons name={sensitiveVisible ? "eye-off-outline" : "eye-outline"} size={27} color={colors.blue} /></Pressable></View>
       <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>EXPIRE LE</Text><Text style={styles.previewMeta}>{sensitiveVisible ? card.expiry : card.expiry}</Text></View><View><Text style={styles.previewLabel}>CVV</Text><Text style={styles.previewMeta}>{sensitiveVisible ? "328" : "XXX"}</Text></View><View style={styles.previewStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.green : colors.red }]} /><Text style={styles.previewMeta}>{card.status === "active" ? "Active" : "Gelée"}</Text></View></View>
@@ -134,6 +127,7 @@ export function InfoRow({ icon, label, value, onPress, danger = false, last = fa
 export const styles = StyleSheet.create({
   brandRow: { flexDirection: "row", alignItems: "center", gap: 9 },
   logoMark: { width: 32, height: 32, borderRadius: 11, backgroundColor: colors.navy, alignItems: "center", justifyContent: "center" },
+  logoImage: { width: 32, height: 32, borderRadius: 11 },
   logoDots: { width: 17, height: 17, flexDirection: "row", flexWrap: "wrap", gap: 3 },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   brandName: { color: colors.navy, fontSize: 20, fontWeight: "800", letterSpacing: -0.5 },
@@ -169,6 +163,7 @@ export const styles = StyleSheet.create({
   cardPatternOne: { position: "absolute", width: 145, height: 145, borderRadius: 100, borderWidth: 1, borderColor: "rgba(244,163,64,0.28)", right: -45, top: -50 },
   cardPatternTwo: { position: "absolute", width: 100, height: 100, borderRadius: 100, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", right: 10, top: -14 },
   previewCard: { minHeight: 212, borderRadius: 24, padding: 20, backgroundColor: "#EEF0F2", borderWidth: 1, borderColor: "#D7DCE2", position: "relative", overflow: "hidden" },
+  cardLogo: { width: 25, height: 25, borderRadius: 8 },
   previewFrozen: { backgroundColor: "#E2E5E8" },
   previewHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   previewBank: { color: colors.blue, fontSize: 18, fontWeight: "900", letterSpacing: 1.1 },

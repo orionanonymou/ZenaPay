@@ -1,0 +1,15 @@
+import { getSupabase } from "./supabase";
+
+export type CardProduct = "Express" | "Standard";
+export type KycTier = "unverified" | "standard" | "advanced";
+export type CardPlan = { id: number; product: CardProduct; durationMonths: number; issuanceFeeXaf: number; monthlyTopupLimitXaf: number; depositLimitXaf: number; description: string; active: boolean };
+const fields = "id,product,duration_months,issuance_fee_xaf,monthly_topup_limit_xaf,deposit_limit_xaf,description,active";
+function mapPlan(row: Record<string, any>): CardPlan { return { id: Number(row.id), product: row.product, durationMonths: Number(row.duration_months), issuanceFeeXaf: Number(row.issuance_fee_xaf), monthlyTopupLimitXaf: Number(row.monthly_topup_limit_xaf), depositLimitXaf: Number(row.deposit_limit_xaf), description: row.description, active: Boolean(row.active) }; }
+
+export async function listActiveCardPlans() { const { data, error } = await getSupabase().from("card_plans").select(fields).eq("active", true).order("product"); if (error) throw new Error("DATABASE_UNAVAILABLE"); return (data ?? []).map(mapPlan); }
+export async function getActiveCardPlan(product: CardProduct) { const { data, error } = await getSupabase().from("card_plans").select(fields).eq("product", product).eq("active", true).limit(1).maybeSingle(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return data ? mapPlan(data) : undefined; }
+export async function listAdminCardPlans() { const { data, error } = await getSupabase().from("card_plans").select(fields).order("product"); if (error) throw new Error("DATABASE_UNAVAILABLE"); return (data ?? []).map(mapPlan); }
+export async function upsertCardPlan(input: { id?: number; product: CardProduct; durationMonths: 1 | 3; issuanceFeeXaf: number; monthlyTopupLimitXaf: number; depositLimitXaf: number; description: string; active: boolean }) { const now = new Date().toISOString(); const payload = { product: input.product, duration_months: input.durationMonths, issuance_fee_xaf: input.issuanceFeeXaf, monthly_topup_limit_xaf: input.monthlyTopupLimitXaf, deposit_limit_xaf: input.depositLimitXaf, description: input.description.trim(), active: input.active, updated_at: now }; const query = input.id ? getSupabase().from("card_plans").update(payload).eq("id", input.id) : getSupabase().from("card_plans").insert(payload); const { data, error } = await query.select(fields).single(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return mapPlan(data); }
+
+export async function getUserKycTier(userId: number): Promise<KycTier> { const { data, error } = await getSupabase().from("users").select("kyc_tier").eq("id", userId).limit(1).maybeSingle(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return (data?.kyc_tier ?? "unverified") as KycTier; }
+export async function setUserKycTier(userId: number, tier: KycTier) { const { error } = await getSupabase().from("users").update({ kyc_tier: tier, updated_at: new Date().toISOString() }).eq("id", userId); if (error) throw new Error("DATABASE_UNAVAILABLE"); return { userId, kycTier: tier }; }

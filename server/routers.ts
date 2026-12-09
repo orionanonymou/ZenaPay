@@ -7,7 +7,7 @@ import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_
 import { z } from "zod";
 import { DEMO_TRANSACTIONS, FAQS, PACKS, TUTORIALS } from "../lib/tchadpay-data";
 import { TRPCError } from "@trpc/server";
-import { createKycSubmission, getAdminKycDetail, getKycSubmission, getLatestKyc, listAdminKyc, listKycAudit, listPendingKyc, reviewKyc, addKycViewAudit } from "./kyc-db";
+import { attachAdvancedDocuments, createKycSubmission, getAdminKycDetail, getKycSubmission, getLatestKyc, listAdminKyc, listKycAudit, listPendingKyc, reviewKyc, addKycViewAudit } from "./kyc-db";
 import { storageGetSignedUrl, storagePut } from "./storage";
 import { demoCardProvider } from "./card-provider";
 import { notifyKycStatus } from "./kyc-notifications";
@@ -22,6 +22,8 @@ import { assertTopUpRiskLimits } from "./card-risk";
 import { recordSecurityAudit } from "./security-audit";
 import { consumeStepUp, issueStepUp, setUserPin, type StepUpAction } from "./step-up";
 import { acceptTerms } from "./db";
+import { getActiveCardPlan, getUserKycTier, listActiveCardPlans, listAdminCardPlans, setUserKycTier, upsertCardPlan } from "./card-plans";
+import { createPrivateKycSignedUrl, uploadPrivateKycDocument } from "./supabase-storage";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -125,6 +127,11 @@ export const appRouter = router({
     }),
     detail: adminProcedure.input(z.object({ cardId: z.number().int().positive() })).query(({ ctx, input }) => getAdminCardDetail(input.cardId, ctx.user.id)),
   }),
+  cardPlans: router({
+    list: protectedProcedure.query(() => listActiveCardPlans()),
+    adminList: adminProcedure.query(() => listAdminCardPlans()),
+    adminUpsert: adminProcedure.input(z.object({ id: z.number().int().positive().optional(), product: z.enum(["Express", "Standard"]), durationMonths: z.union([z.literal(1), z.literal(3)]), issuanceFeeXaf: z.number().int().nonnegative(), monthlyTopupLimitXaf: z.number().int().positive(), depositLimitXaf: z.number().int().positive(), description: z.string().trim().min(10).max(500), active: z.boolean() })).mutation(({ input }) => upsertCardPlan(input)),
+  }),
 
   cards: router({
     list: protectedProcedure.query(({ ctx }) => listUserVirtualCards(ctx.user.id)),
@@ -140,6 +147,11 @@ export const appRouter = router({
     create: protectedProcedure.input(z.object({ type: z.enum(["Standard", "Express"]), idempotencyKey: z.string().trim().min(8).max(100).optional(), stepUpToken: z.string().min(20) })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
       if (kyc?.status !== "approved") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_APPROVAL_REQUIRED" });
+      const tier = await getUserKycTier(ctx.user.id);
+      if (input.type === "Express" && !["standard", "advanced"].includes(tier)) throw new TRPCError({ code: "FORBIDDEN", message: "KYC_TIER_STANDARD_REQUIRED" });
+      if (input.type === "Standard" && tier !== "advanced") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_TIER_ADVANCED_REQUIRED" });
+      const plan = await getActiveCardPlan(input.type);
+      if (!plan) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "CARD_PLAN_UNAVAILABLE" });
       const idempotencyKey = input.idempotencyKey ?? `tchadpay-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const existing = await getVirtualCardByCreationRequest(ctx.user.id, idempotencyKey);
       if (existing) return existing;
@@ -158,6 +170,7 @@ export const appRouter = router({
         provider: "demo",
         providerCardId: providerCard.providerCardId,
         product: input.type,
+        cardPlanId: plan.id,
         status: providerCard.status,
         last4: providerCard.last4,
         balanceXaf: 0,
@@ -235,13 +248,15 @@ export const appRouter = router({
     })),
   }),
   kyc: router({
-    me: protectedProcedure.query(({ ctx }) => getLatestKyc(ctx.user.id)),
+    me: protectedProcedure.query(async ({ ctx }) => { const [submission, kycTier] = await Promise.all([getLatestKyc(ctx.user.id), getUserKycTier(ctx.user.id)]); return submission ? { ...submission, kycTier } : { kycTier }; }),
     uploadDocument: protectedProcedure.input(z.object({ kind: z.enum(["id", "selfie"]), contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => {
       const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType);
       const sanitized = await sanitizeAndScanKycImage(validated.data, input.contentType);
       const result = await storagePut(`private/kyc/${ctx.user.id}/${input.kind}`, sanitized.data, sanitized.contentType);
       return { key: result.key, sha256: sanitized.sha256 };
     }),
+    uploadAdvancedDocument: protectedProcedure.input(z.object({ kind: z.enum(["id", "selfie_holding"]), contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => { const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType); const sanitized = await sanitizeAndScanKycImage(validated.data, input.contentType); const path = `private/kyc/${ctx.user.id}/advanced/${input.kind}-${crypto.randomUUID()}`; await uploadPrivateKycDocument(path, sanitized.data, sanitized.contentType); return { key: path, sha256: sanitized.sha256 }; }),
+    attachAdvancedDocuments: protectedProcedure.input(z.object({ submissionId: z.number().int().positive(), idDocumentKey: z.string().min(1), selfieHoldingKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieHoldingSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(({ ctx, input }) => attachAdvancedDocuments({ submissionId: input.submissionId, userId: ctx.user.id, idDocumentKey: input.idDocumentKey, selfieHoldingKey: input.selfieHoldingKey, idDocumentSha256: input.idDocumentSha256, selfieHoldingSha256: input.selfieHoldingSha256 })),
     submit: protectedProcedure.input(z.object({ documentType: z.enum(["cni", "passport", "driving_license"]), idDocumentKey: z.string().min(1), selfieKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(({ ctx, input }) => { const prefix = `private/kyc/${ctx.user.id}/`; if (!input.idDocumentKey.startsWith(prefix) || !input.selfieKey.startsWith(prefix)) throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_KEY_INVALID" }); return createKycSubmission({ userId: ctx.user.id, ...input }); }),
     adminList: adminProcedure.input(z.object({ status: z.enum(["pending", "approved", "rejected"]).optional(), documentType: z.enum(["cni", "passport", "driving_license"]).optional(), search: z.string().max(120).optional(), cursor: z.string().max(512).optional(), limit: z.number().int().min(1).max(50).default(20) })).query(async ({ input }) => {
       try { return await listAdminKyc(input); } catch (error) { if (error instanceof Error && error.message === "KYC_CURSOR_INVALID") throw new TRPCError({ code: "BAD_REQUEST", message: "Curseur de pagination invalide" }); throw error; }
@@ -249,8 +264,8 @@ export const appRouter = router({
     adminDetail: adminProcedure.input(z.object({ submissionId: z.number().int().positive() })).query(({ input }) => getAdminKycDetail(input.submissionId)),
     adminAudit: adminProcedure.input(z.object({ submissionId: z.number().int().positive() })).query(({ input }) => listKycAudit(input.submissionId)),
     adminPending: adminProcedure.query(() => listPendingKyc()),
-    adminDocumentUrl: adminProcedure.input(z.object({ submissionId: z.number().int().positive(), kind: z.enum(["id", "selfie"]) })).query(async ({ ctx, input }) => { const submission = await getKycSubmission(input.submissionId); if (!submission) throw new TRPCError({ code: "NOT_FOUND", message: "KYC_NOT_FOUND" }); await addKycViewAudit(input.submissionId, ctx.user.id); const key = input.kind === "id" ? submission.idDocumentKey : submission.selfieKey; return { url: await storageGetSignedUrl(key, { expiresInSeconds: 60 }) }; }),
-    adminReview: adminProcedure.input(z.object({ submissionId: z.number().int(), status: z.enum(["approved", "rejected"]), reason: z.string().optional() })).mutation(async ({ ctx, input }) => { if (input.status === "rejected" && (!input.reason || input.reason.trim().length < 5)) throw new TRPCError({ code: "BAD_REQUEST", message: "Motif de rejet obligatoire" }); const userId = await reviewKyc({ ...input, adminUserId: ctx.user.id }); if (!userId) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); await recordSecurityAudit({ eventType: `kyc.${input.status}`, userId, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { submissionId: input.submissionId, adminUserId: ctx.user.id } }); const notification = await notifyKycStatus({ userId, status: input.status, reason: input.reason }); return { ok: true, notification }; }),
+    adminDocumentUrl: adminProcedure.input(z.object({ submissionId: z.number().int().positive(), kind: z.enum(["id", "selfie", "advanced_id", "advanced_selfie_holding"]) })).query(async ({ ctx, input }) => { const submission = await getKycSubmission(input.submissionId); if (!submission) throw new TRPCError({ code: "NOT_FOUND", message: "KYC_NOT_FOUND" }); await addKycViewAudit(input.submissionId, ctx.user.id); const advanced = input.kind.startsWith("advanced"); const key = input.kind === "id" ? submission.idDocumentKey : input.kind === "selfie" ? submission.selfieKey : input.kind === "advanced_id" ? submission.advancedIdDocumentKey : submission.advancedSelfieHoldingKey; if (!key) throw new TRPCError({ code: "NOT_FOUND", message: "KYC_DOCUMENT_NOT_FOUND" }); return { url: advanced ? await createPrivateKycSignedUrl(key, 60) : await storageGetSignedUrl(key, { expiresInSeconds: 60 }) }; }),
+    adminReview: adminProcedure.input(z.object({ submissionId: z.number().int(), status: z.enum(["approved", "rejected"]), kycTier: z.enum(["standard", "advanced"]).optional(), reason: z.string().optional() })).mutation(async ({ ctx, input }) => { if (input.status === "rejected" && (!input.reason || input.reason.trim().length < 5)) throw new TRPCError({ code: "BAD_REQUEST", message: "Motif de rejet obligatoire" }); const detail = await getAdminKycDetail(input.submissionId); if (!detail) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); const tier = input.status === "rejected" ? "unverified" : (input.kycTier ?? "standard"); if (tier === "advanced" && (!detail.submission.advancedIdDocumentKey || !detail.submission.advancedSelfieHoldingKey)) throw new TRPCError({ code: "BAD_REQUEST", message: "JUSTIFICATIFS_AVANCES_REQUIS" }); const userId = await reviewKyc({ submissionId: input.submissionId, status: input.status, reason: input.reason, adminUserId: ctx.user.id }); if (!userId) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); await setUserKycTier(userId, tier); await recordSecurityAudit({ eventType: `kyc.${input.status}`, userId, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { submissionId: input.submissionId, adminUserId: ctx.user.id, kycTier: tier } }); const notification = await notifyKycStatus({ userId, status: input.status, reason: input.reason }); return { ok: true, kycTier: tier, notification }; }),
   }),
 
   // TODO: add feature routers here, e.g.

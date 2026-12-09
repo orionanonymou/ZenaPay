@@ -8,7 +8,7 @@ function mapSubmission(row: Row) {
   if (!row) return row;
   return {
     id: Number(row.id), userId: Number(row.user_id), status: row.status as KycStatus, documentType: row.document_type as DocumentType,
-    idDocumentKey: row.id_document_key, selfieKey: row.selfie_key, idDocumentSha256: row.id_document_sha256, selfieSha256: row.selfie_sha256,
+    idDocumentKey: row.id_document_key, selfieKey: row.selfie_key, idDocumentSha256: row.id_document_sha256, selfieSha256: row.selfie_sha256, advancedIdDocumentKey: row.advanced_id_document_key, advancedSelfieHoldingKey: row.advanced_selfie_holding_key, advancedIdDocumentSha256: row.advanced_id_document_sha256, advancedSelfieHoldingSha256: row.advanced_selfie_holding_sha256,
     rejectionReason: row.rejection_reason, submittedAt: new Date(row.submitted_at), reviewedAt: row.reviewed_at ? new Date(row.reviewed_at) : null,
     reviewedBy: row.reviewed_by == null ? null : Number(row.reviewed_by), expiresAt: row.expires_at ? new Date(row.expires_at) : null,
     createdAt: new Date(row.created_at), updatedAt: new Date(row.updated_at),
@@ -37,6 +37,7 @@ export async function createKycSubmission(input: { userId: number; documentType:
   if (error) throw new Error("DATABASE_UNAVAILABLE");
   return mapSubmission(data);
 }
+export async function attachAdvancedDocuments(input: { submissionId: number; userId: number; idDocumentKey: string; selfieHoldingKey: string; idDocumentSha256: string; selfieHoldingSha256: string }) { const prefix = `private/kyc/${input.userId}/advanced/`; if (!input.idDocumentKey.startsWith(prefix) || !input.selfieHoldingKey.startsWith(prefix)) throw new Error("DOCUMENT_KEY_INVALID"); const { data, error } = await getSupabase().from("kyc_submissions").update({ advanced_id_document_key: input.idDocumentKey, advanced_selfie_holding_key: input.selfieHoldingKey, advanced_id_document_sha256: input.idDocumentSha256, advanced_selfie_holding_sha256: input.selfieHoldingSha256, updated_at: new Date().toISOString() }).eq("id", input.submissionId).eq("user_id", input.userId).eq("status", "pending").select("*").single(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return mapSubmission(data); }
 
 export async function listAdminKyc(input: { status?: KycStatus; documentType?: DocumentType; search?: string; cursor?: string; limit: number }) {
   const supabase = getSupabase();

@@ -51,7 +51,7 @@ export function AdminShell({ children }: PropsWithChildren) {
       )}
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ minHeight: 70, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, paddingHorizontal: wide ? 32 : 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View><Text style={{ color: colors.text, fontSize: 20, fontWeight: "900" }}>{current.label}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>Pilotage sécurisé de la plateforme TchadPay</Text></View>
+          <View><Text style={{ color: colors.text, fontSize: 20, fontWeight: "900" }}>{current.label}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>Pilotage sécurisé de la plateforme ZenaPay</Text></View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.green }} /><Text style={{ color: colors.muted, fontSize: 11, fontWeight: "800" }}>Session admin active</Text><View style={{ width: 36, height: 36, borderRadius: 13, backgroundColor: colors.blueSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="person" size={17} color={colors.blue} /></View></View>
         </View>
         <View style={{ flex: 1 }}>{children}</View>
