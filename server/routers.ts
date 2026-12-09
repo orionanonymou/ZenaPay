@@ -21,7 +21,7 @@ import { getCardTransactionByIdempotency, getUserVirtualCardByProviderId, getUse
 import { assertTopUpRiskLimits } from "./card-risk";
 import { recordSecurityAudit } from "./security-audit";
 import { consumeStepUp, issueStepUp, setUserPin, type StepUpAction } from "./step-up";
-import { acceptTerms } from "./db";
+import { acceptTerms, updateUserProfile } from "./db";
 import { getActiveCardPlan, getUserKycTier, listActiveCardPlans, listAdminCardPlans, setUserKycTier, upsertCardPlan } from "./card-plans";
 import { createPrivateKycSignedUrl, uploadPrivateKycDocument } from "./supabase-storage";
 
@@ -81,6 +81,7 @@ export const appRouter = router({
   }),
   profile: router({
     acceptTerms: protectedProcedure.mutation(({ ctx }) => acceptTerms(ctx.user.id)),
+    update: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(120), email: z.string().trim().email().max(320).optional() })).mutation(({ ctx, input }) => updateUserProfile(ctx.user.id, input)),
   }),
   adminAuth: router({
     me: publicProcedure.query(({ ctx }) => (ctx.adminSession && ctx.user?.role === "admin" ? ctx.user : null)),
@@ -256,7 +257,7 @@ export const appRouter = router({
       return { key: result.key, sha256: sanitized.sha256 };
     }),
     uploadAdvancedDocument: protectedProcedure.input(z.object({ kind: z.enum(["id", "selfie_holding"]), contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => { const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType); const sanitized = await sanitizeAndScanKycImage(validated.data, input.contentType); const path = `private/kyc/${ctx.user.id}/advanced/${input.kind}-${crypto.randomUUID()}`; await uploadPrivateKycDocument(path, sanitized.data, sanitized.contentType); return { key: path, sha256: sanitized.sha256 }; }),
-    submitAdvanced: protectedProcedure.input(z.object({ idDocumentKey: z.string().min(1), selfieHoldingKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieHoldingSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(async ({ ctx, input }) => { try { return await createAdvancedKycSubmission({ userId: ctx.user.id, ...input }); } catch (error) { if (error instanceof Error && error.message === "STANDARD_KYC_REQUIRED") throw new TRPCError({ code: "FORBIDDEN", message: error.message }); throw error; } }),
+    submitAdvanced: protectedProcedure.input(z.object({ idDocumentKey: z.string().min(1), selfieHoldingKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieHoldingSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(async ({ ctx, input }) => { try { return await createAdvancedKycSubmission({ userId: ctx.user.id, ...input }); } catch (error) { if (error instanceof Error && error.message === "STANDARD_KYC_REQUIRED") throw new TRPCError({ code: "FORBIDDEN", message: error.message }); if (error instanceof Error && error.message === "ADVANCED_KYC_ALREADY_PENDING") throw new TRPCError({ code: "CONFLICT", message: error.message }); throw error; } }),
     attachAdvancedDocuments: protectedProcedure.input(z.object({ submissionId: z.number().int().positive(), idDocumentKey: z.string().min(1), selfieHoldingKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieHoldingSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(({ ctx, input }) => attachAdvancedDocuments({ submissionId: input.submissionId, userId: ctx.user.id, idDocumentKey: input.idDocumentKey, selfieHoldingKey: input.selfieHoldingKey, idDocumentSha256: input.idDocumentSha256, selfieHoldingSha256: input.selfieHoldingSha256 })),
     submit: protectedProcedure.input(z.object({ documentType: z.enum(["cni", "passport", "driving_license"]), idDocumentKey: z.string().min(1), selfieKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(({ ctx, input }) => { const prefix = `private/kyc/${ctx.user.id}/`; if (!input.idDocumentKey.startsWith(prefix) || !input.selfieKey.startsWith(prefix)) throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_KEY_INVALID" }); return createKycSubmission({ userId: ctx.user.id, ...input }); }),
     adminList: adminProcedure.input(z.object({ status: z.enum(["pending", "approved", "rejected"]).optional(), documentType: z.enum(["cni", "passport", "driving_license"]).optional(), search: z.string().max(120).optional(), cursor: z.string().max(512).optional(), limit: z.number().int().min(1).max(50).default(20) })).query(async ({ input }) => {

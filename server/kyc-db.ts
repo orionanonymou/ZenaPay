@@ -41,6 +41,9 @@ export async function attachAdvancedDocuments(input: { submissionId: number; use
 export async function createAdvancedKycSubmission(input: { userId: number; idDocumentKey: string; selfieHoldingKey: string; idDocumentSha256: string; selfieHoldingSha256: string }) {
   const prefix = `private/kyc/${input.userId}/advanced/`;
   if (!input.idDocumentKey.startsWith(prefix) || !input.selfieHoldingKey.startsWith(prefix)) throw new Error("DOCUMENT_KEY_INVALID");
+  const { data: pending, error: pendingError } = await getSupabase().from("kyc_submissions").select("id").eq("user_id", input.userId).eq("status", "pending").not("advanced_id_document_key", "is", null).limit(1).maybeSingle();
+  if (pendingError) throw new Error("DATABASE_UNAVAILABLE");
+  if (pending) throw new Error("ADVANCED_KYC_ALREADY_PENDING");
   const { data: previous, error: previousError } = await getSupabase().from("kyc_submissions").select("document_type,id_document_key,selfie_key,id_document_sha256,selfie_sha256").eq("user_id", input.userId).eq("status", "approved").order("submitted_at", { ascending: false }).limit(1).maybeSingle();
   if (previousError) throw new Error("DATABASE_UNAVAILABLE");
   if (!previous) throw new Error("STANDARD_KYC_REQUIRED");

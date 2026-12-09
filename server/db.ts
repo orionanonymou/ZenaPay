@@ -60,6 +60,13 @@ export async function acceptTerms(userId: number) {
   return { accepted: true as const, acceptedAt };
 }
 
+export async function updateUserProfile(userId: number, input: { name: string; email?: string }) {
+  const payload = { name: input.name.trim(), ...(input.email !== undefined ? { email: input.email.trim() || null } : {}), updated_at: new Date().toISOString() };
+  const { data, error } = await getSupabase().from("users").update(payload).eq("id", userId).select("id,name,email,phone").single();
+  if (error) throw new Error("DATABASE_UNAVAILABLE");
+  return { id: Number(data.id), name: data.name, email: data.email, phone: data.phone };
+}
+
 /** TODO: migrer les repositories KYC, cartes et admin vers Supabase, puis supprimer mysql2/Drizzle. */
 export async function legacyGetDbUser(openId: string) {
   const db = await getDb();
