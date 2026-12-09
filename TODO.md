@@ -29,8 +29,10 @@
 ## Architecture à poursuivre
 
 - [x] Remplacer l’authentification locale de démonstration par un flux OTP serveur ; l’acceptation des CGU persistée reste à faire.
+- [x] Créer et appliquer le schéma PostgreSQL Supabase du projet `ZenaPay`, avec RLS activée, audit immuable et contraintes métier.
+- [x] Basculer les utilisateurs et les challenges OTP vers Supabase ; `SUPABASE_KEY` reste strictement côté serveur.
+- [ ] Migrer les repositories KYC, cartes, transactions et administration vers Supabase, puis supprimer la compatibilité MySQL/Drizzle.
 - [ ] Brancher les adapters Mobile Money, webhooks idempotents et provider de cartes virtuelles.
-- [ ] Étendre `drizzle/schema.ts` avec les modèles métier et ajouter les procédures tRPC correspondantes.
 - [ ] Ajouter le stockage sécurisé du PIN, biométrie, chiffrement des secrets et monitoring serveur.
 
 ## Itération 2 — écrans et contrats ajoutés
@@ -47,7 +49,7 @@
 - [ ] Configurer `OTP_HMAC_SECRET`, `OTP_SMS_URL` et `OTP_SMS_API_KEY` dans les secrets serveur, puis valider l’envoi réel OTP avec un provider SMS couvrant le Tchad.
 - [ ] Configurer les comptes marchands Airtel Money/Moov Money et le webhook signé idempotent.
 - [ ] Configurer le provider de cartes virtuelles, le chiffrement/tokenisation PAN-CVV et le contrôle PIN/biométrie.
-- [ ] Remplacer les fixtures tRPC restantes par repositories Drizzle et migrer les tables métier.
+- [ ] Remplacer les fixtures tRPC restantes par repositories Supabase et migrer les données métier existantes sans perte.
 - [ ] Activer Firebase Cloud Messaging, le numéro WhatsApp officiel et le monitoring des paiements.
 
 ## KYC Standard — livré dans le prototype
@@ -108,4 +110,4 @@
 - [x] Après vérification, un utilisateur OTP est créé ou mis à jour et reçoit le cookie de session HttpOnly existant.
 - [x] Aucun OTP n’est renvoyé dans la réponse HTTP ni écrit dans les logs.
 
-> La pièce jointe mentionne ZenaPay, Supabase et des Edge Functions. Pour TchadPay, ces points sont conservés comme exigences de sécurité, mais leur implémentation cible reste le backend Express/tRPC/Drizzle existant ; aucune migration Supabase n’est introduite.
+> Le projet Supabase `ZenaPay` est désormais la base cible et le schéma initial a été appliqué. Le backend Express/tRPC reste partagé par le mobile et le Panel Admin ; la migration des repositories métier restants est le prochain chantier, sans double écriture volontaire.
