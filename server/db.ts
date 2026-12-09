@@ -53,6 +53,13 @@ export async function getUserByOpenId(openId: string) {
   };
 }
 
+export async function acceptTerms(userId: number) {
+  const acceptedAt = new Date().toISOString();
+  const { error } = await getSupabase().from("users").update({ terms_accepted_at: acceptedAt, updated_at: acceptedAt }).eq("id", userId);
+  if (error) throw new Error("DATABASE_UNAVAILABLE");
+  return { accepted: true as const, acceptedAt };
+}
+
 /** TODO: migrer les repositories KYC, cartes et admin vers Supabase, puis supprimer mysql2/Drizzle. */
 export async function legacyGetDbUser(openId: string) {
   const db = await getDb();

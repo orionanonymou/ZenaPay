@@ -22,10 +22,11 @@ export function KycProvider({ children }: { children: React.ReactNode }) {
   const remote = trpc.kyc.me.useQuery(undefined, { retry: false, staleTime: 30_000 });
   const upload = trpc.kyc.uploadDocument.useMutation();
   const submitRemote = trpc.kyc.submit.useMutation();
-  useEffect(() => { AsyncStorage.getItem(KEY).then((value) => { if (value) setLocalSubmission(JSON.parse(value) as KycSubmission); }).catch(() => undefined); }, []);
-  const persistLocal = async (next: KycSubmission) => { setLocalSubmission(next); await AsyncStorage.setItem(KEY, JSON.stringify(next)); };
+  const allowPreviewFallback = process.env.NODE_ENV !== "production";
+  useEffect(() => { if (!allowPreviewFallback) return; AsyncStorage.getItem(KEY).then((value) => { if (value) setLocalSubmission(JSON.parse(value) as KycSubmission); }).catch(() => undefined); }, [allowPreviewFallback]);
+  const persistLocal = async (next: KycSubmission) => { setLocalSubmission(next); if (allowPreviewFallback) await AsyncStorage.setItem(KEY, JSON.stringify(next)); };
   const submit = async (input: Omit<KycSubmission, "status" | "submittedAt">) => {
-    if (remote.error?.data?.code !== "UNAUTHORIZED") {
+    if (remote.error?.data?.code !== "UNAUTHORIZED" || !allowPreviewFallback) {
       const [id, selfie] = await Promise.all([toDataUrl(input.idDocumentUri), toDataUrl(input.selfieUri)]);
       const [idUpload, selfieUpload] = await Promise.all([
         upload.mutateAsync({ kind: "id", contentBase64: id.base64, contentType: id.contentType }),

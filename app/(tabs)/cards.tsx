@@ -39,6 +39,7 @@ export default function CardsScreen() {
   const [seconds, setSeconds] = useState(30);
   const createCard = trpc.cards.create.useMutation({ onSuccess: (created) => { const mapped = mapPersistedCard(created); setCreatedCards((current) => [...current.filter((item) => item.id !== mapped.id), mapped]); setSelectedCardId(mapped.id); setView("created"); void cardsQuery.refetch(); }, onError: (error) => Alert.alert("Création impossible", error.message) });
   const topUp = trpc.cards.topUp.useMutation({ onSuccess: () => { setView("recharge-success"); void cardsQuery.refetch(); }, onError: (error) => { setView("recharge"); Alert.alert("Recharge impossible", error.message); } });
+  const setCardStatus = trpc.cards.setStatus.useMutation({ onSuccess: () => { void cardsQuery.refetch(); }, onError: (error) => Alert.alert("Modification impossible", error.message) });
   const stepUp = trpc.security.stepUp.useMutation();
   const [pendingStepUp, setPendingStepUp] = useState<SensitiveAction | null>(null);
 
@@ -70,6 +71,7 @@ export default function CardsScreen() {
     setPendingStepUp(action); setPinValue(""); setPinPromptVisible(true);
   };
   const revealSensitive = async () => { setRevealed(false); await requestSensitiveAction("reveal_card"); };
+  const toggleCardStatus = () => { if (!card.id) return; setCardStatus.mutate({ cardId: Number(card.id), status: card.status === "active" ? "frozen" : "active" }); };
   const confirmPin = async () => {
     if (!pendingStepUp) return;
     try { const issued = await stepUp.mutateAsync({ action: pendingStepUp, pin: pinValue, method: "pin" }); setPendingStepUp(null); finishSensitiveAction(pendingStepUp, issued.token); }
@@ -94,7 +96,7 @@ export default function CardsScreen() {
         <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>Solde disponible</Text><Text style={{ color: colors.text, fontSize: 18, fontWeight: "900", marginTop: 5 }}>{formatCfa(card.balance)}</Text></View>
         <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>Statut</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: card.status === "active" ? colors.green : colors.red }} /><Text style={{ color: colors.text, fontSize: 14, fontWeight: "800" }}>{card.status === "active" ? "Active" : "Gelée"}</Text></View></View>
       </View>
-      <View style={{ marginTop: 26 }}><SectionTitle title="Actions" /><View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border }}><MenuAction icon="add-circle-outline" title="Recharger ma carte" subtitle="Frais transparents de 3 %" onPress={() => setView("recharge")} /><MenuAction icon={card.status === "active" ? "snow-outline" : "sunny-outline"} title={card.status === "active" ? "Geler la carte" : "Dégeler la carte"} subtitle={card.status === "active" ? "Bloquer temporairement les paiements" : "Réactiver les paiements"} onPress={() => updateCard((current) => ({ ...current, status: current.status === "active" ? "frozen" : "active" }))} /><MenuAction icon="eye-outline" title="Voir les informations sécurisées" subtitle="Numéro complet et CVV temporairement" onPress={() => { setRevealed(false); setView("details"); }} last /></View></View>
+      <View style={{ marginTop: 26 }}><SectionTitle title="Actions" /><View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border }}><MenuAction icon="add-circle-outline" title="Recharger ma carte" subtitle="Frais transparents de 3 %" onPress={() => setView("recharge")} /><MenuAction icon={card.status === "active" ? "snow-outline" : "sunny-outline"} title={card.status === "active" ? "Geler la carte" : "Dégeler la carte"} subtitle={card.status === "active" ? "Bloquer temporairement les paiements" : "Réactiver les paiements"} onPress={toggleCardStatus} /><MenuAction icon="eye-outline" title="Voir les informations sécurisées" subtitle="Numéro complet et CVV temporairement" onPress={() => { setRevealed(false); setView("details"); }} last /></View></View>
       <View style={{ marginTop: 24 }}><SecondaryButton icon="add" onPress={() => { setSelectedType("Standard"); setView("choose"); }}>Créer une autre carte</SecondaryButton></View>
     </>
   );
@@ -125,7 +127,7 @@ export default function CardsScreen() {
   const renderDetails = () => (
     <>
       <CardPreview card={card} sensitiveVisible={revealed && seconds > 0} onReveal={revealSensitive} />
-      <View style={{ marginTop: 20 }}><SecondaryButton icon={card.status === "active" ? "snow-outline" : "sunny-outline"} onPress={() => updateCard((current) => ({ ...current, status: current.status === "active" ? "frozen" : "active" }))}>{card.status === "active" ? "Geler la carte" : "Dégeler la carte"}</SecondaryButton></View>
+      <View style={{ marginTop: 20 }}><SecondaryButton icon={card.status === "active" ? "snow-outline" : "sunny-outline"} onPress={toggleCardStatus}>{card.status === "active" ? "Geler la carte" : "Dégeler la carte"}</SecondaryButton></View>
       <View style={{ marginTop: 24 }}><SectionTitle title="Transactions de cette carte" /><View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border }}>{cardTransactions.data?.slice(0, 3).map((tx, index, items) => <Pressable key={tx.id} onPress={() => router.push({ pathname: "/transaction", params: { id: String(tx.id) } })} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 13, borderBottomWidth: index === items.length - 1 ? 0 : 1, borderBottomColor: colors.border }, pressed && styles.pressed]}><View style={{ flex: 1 }}><Text style={{ color: colors.text, fontSize: 13, fontWeight: "800" }}>Recharge {tx.operator}</Text><Text style={{ color: colors.muted, fontSize: 11, marginTop: 3 }}>{formatTransactionDate(tx.createdAt)}</Text></View><Text style={{ color: colors.green, fontSize: 12, fontWeight: "900" }}>+{formatCfa(tx.amountXaf)}</Text></Pressable>)}{!cardTransactions.data?.length && <Text style={{ color: colors.muted, fontSize: 12, paddingVertical: 16 }}>Aucune recharge enregistrée.</Text>}</View></View>
     </>
   );

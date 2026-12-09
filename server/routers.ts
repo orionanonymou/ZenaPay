@@ -17,10 +17,11 @@ import { getAdminDashboardActivity, getAdminDashboardSummary } from "./admin-das
 import { getAdminUserDetail, listAdminUsers } from "./admin-users";
 import { getAdminCardDetail, listAdminCards } from "./admin-cards";
 import { requestOtp, verifyOtp } from "./otp";
-import { getCardTransactionByIdempotency, getUserVirtualCardByProviderId, getVirtualCardByCreationRequest, insertCardTransaction, insertVirtualCard, listUserCardTransactions, listUserVirtualCards } from "./virtual-card-db";
+import { getCardTransactionByIdempotency, getUserVirtualCardByProviderId, getUserVirtualCard, getVirtualCardByCreationRequest, insertCardTransaction, insertVirtualCard, listUserCardTransactions, listUserVirtualCards, setUserVirtualCardStatus } from "./virtual-card-db";
 import { assertTopUpRiskLimits } from "./card-risk";
 import { recordSecurityAudit } from "./security-audit";
 import { consumeStepUp, issueStepUp, setUserPin, type StepUpAction } from "./step-up";
+import { acceptTerms } from "./db";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -75,6 +76,9 @@ export const appRouter = router({
         throw new TRPCError({ code, message });
       }
     }),
+  }),
+  profile: router({
+    acceptTerms: protectedProcedure.mutation(({ ctx }) => acceptTerms(ctx.user.id)),
   }),
   adminAuth: router({
     me: publicProcedure.query(({ ctx }) => (ctx.adminSession && ctx.user?.role === "admin" ? ctx.user : null)),
@@ -132,6 +136,7 @@ export const appRouter = router({
     secureDetails: protectedProcedure.input(z.object({ cardId: z.string(), stepUpToken: z.string().min(20) })).query(async ({ ctx, input }) => { await consumeStepUp({ userId: ctx.user.id, action: "reveal_card", token: input.stepUpToken }); return { cardId: input.cardId, sensitiveDataAvailable: false, message: "Les données sensibles seront fournies par le provider de cartes sécurisé." }; }),
     my: protectedProcedure.query(({ ctx }) => listUserVirtualCards(ctx.user.id)),
     transactions: protectedProcedure.input(z.object({ virtualCardId: z.number().int().positive().optional() }).optional()).query(({ ctx, input }) => listUserCardTransactions(ctx.user.id, input?.virtualCardId)),
+    setStatus: protectedProcedure.input(z.object({ cardId: z.number().int().positive(), status: z.enum(["active", "frozen"]) })).mutation(async ({ ctx, input }) => { const current = await getUserVirtualCard(ctx.user.id, input.cardId); if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "CARD_NOT_FOUND" }); const updated = await setUserVirtualCardStatus(ctx.user.id, input.cardId, input.status); await recordSecurityAudit({ eventType: input.status === "frozen" ? "card.frozen" : "card.unfrozen", userId: ctx.user.id, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { virtualCardId: input.cardId, previousStatus: current.status, status: input.status } }); return updated; }),
     create: protectedProcedure.input(z.object({ type: z.enum(["Standard", "Express"]), idempotencyKey: z.string().trim().min(8).max(100).optional(), stepUpToken: z.string().min(20) })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
       if (kyc?.status !== "approved") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_APPROVAL_REQUIRED" });

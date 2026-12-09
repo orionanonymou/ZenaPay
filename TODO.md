@@ -28,7 +28,7 @@
 
 ## Architecture à poursuivre
 
-- [x] Remplacer l’authentification locale de démonstration par un flux OTP serveur ; l’acceptation des CGU persistée reste à faire.
+- [x] Remplacer l’authentification locale de démonstration par un flux OTP serveur et persister l’acceptation des CGU dans Supabase.
 - [x] Créer et appliquer le schéma PostgreSQL Supabase du projet `ZenaPay`, avec RLS activée, audit immuable et contraintes métier.
 - [x] Basculer les utilisateurs et les challenges OTP vers Supabase ; `SUPABASE_KEY` reste strictement côté serveur.
 - [x] Migrer les repositories KYC, cartes, transactions, utilisateurs admin et dashboard vers Supabase ; la compatibilité MySQL/Drizzle reste limitée aux modules non migrés.
@@ -64,7 +64,7 @@
 ## KYC — branchements production restants
 
 - [ ] Remplacer l’adaptateur de démonstration de notifications par FCM/APNs et WhatsApp Business ; le contrat `server/kyc-notifications.ts` est en place.
-- [ ] Désactiver le fallback AsyncStorage de preview sans session dans la version distribuée.
+- [x] Désactiver le fallback AsyncStorage KYC sans session lorsque `NODE_ENV=production`.
 - [x] Ajouter la liste admin persistée avec filtres par statut, pagination et historique complet des audits.
 
 ## Cartes et recharges persistantes — livré
@@ -98,9 +98,9 @@
 - [x] Implémenter OTP à code aléatoire, HMAC serveur, expiration courte, maximum de tentatives et invalidation après usage ; ne jamais journaliser l’OTP en clair.
 - [x] Ajouter le step-up PIN/biométrie avant création de carte, recharge et révélation des données sensibles ; la biométrie serveur Play Integrity/App Attest reste à évaluer.
 - [x] Définir un plafond par recharge, journalier et mensuel, et bloquer les séquences de recharges échouées caractéristiques du card testing ; les plafonds métier du provider réel restent à aligner.
-- [ ] Étendre l’audit immuable aux gels de carte et aux événements provider ; les créations, recharges et changements KYC sont maintenant journalisés, ainsi que les événements OTP et rate limits.
-- [ ] Documenter les secrets exclusivement côté serveur (`.env`/gestionnaire de secrets), sans clé provider dans le client mobile.
-- [ ] Produire une checklist de déploiement et des tests de sécurité/rate limiting avant production.
+- [ ] Étendre l’audit immuable aux événements provider ; les gels/dégels de carte, créations, recharges, changements KYC, événements OTP et rate limits sont maintenant journalisés.
+- [x] Documenter les secrets exclusivement côté serveur dans `.env.example`, sans clé provider dans le client mobile.
+- [x] Produire la checklist de déploiement ; les tests de sécurité/rate limiting avec les prestataires restent à exécuter.
 
 ## OTP serveur — livré
 
