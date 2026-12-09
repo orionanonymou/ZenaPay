@@ -32,6 +32,7 @@
 - [x] Créer et appliquer le schéma PostgreSQL Supabase du projet `ZenaPay`, avec RLS activée, audit immuable et contraintes métier.
 - [x] Basculer les utilisateurs et les challenges OTP vers Supabase ; `SUPABASE_KEY` reste strictement côté serveur.
 - [x] Migrer les repositories KYC, cartes, transactions, utilisateurs admin et dashboard vers Supabase ; la compatibilité MySQL/Drizzle reste limitée aux modules non migrés.
+- [x] Migrer les identifiants administrateur, le 2FA TOTP, les verrouillages et les sessions HttpOnly vers Supabase.
 - [ ] Brancher les adapters Mobile Money, webhooks idempotents et provider de cartes virtuelles.
 - [ ] Ajouter le stockage sécurisé du PIN, biométrie, chiffrement des secrets et monitoring serveur.
 
