@@ -19,6 +19,7 @@ export const adminAuditLogs = mysqlTable("admin_audit_logs", {
 export const virtualCards = mysqlTable("virtual_cards", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
+  creationRequestId: varchar("creationRequestId", { length: 100 }),
   provider: varchar("provider", { length: 80 }).notNull(),
   providerCardId: varchar("providerCardId", { length: 255 }).notNull(),
   product: mysqlEnum("product", ["Standard", "Express"]).notNull(),
@@ -34,6 +35,7 @@ export const virtualCards = mysqlTable("virtual_cards", {
   revokedAt: timestamp("revokedAt"),
 }, (table) => ({
   providerCardUnique: uniqueIndex("virtual_cards_provider_card_unique").on(table.provider, table.providerCardId),
+  userCreationRequestUnique: uniqueIndex("virtual_cards_user_creation_request_unique").on(table.userId, table.creationRequestId),
   userStatusIdx: index("virtual_cards_user_status_idx").on(table.userId, table.status),
   providerStatusIdx: index("virtual_cards_provider_status_idx").on(table.provider, table.status),
 }));

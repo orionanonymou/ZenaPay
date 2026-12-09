@@ -15,6 +15,8 @@ import { sanitizeAndScanKycImage } from "./kyc-security";
 import { beginAdminLogin, revokeAdminSession, verifyAdminChallenge } from "./admin-auth";
 import { getAdminDashboardActivity, getAdminDashboardSummary } from "./admin-dashboard";
 import { getAdminUserDetail, listAdminUsers } from "./admin-users";
+import { getDb } from "./db";
+import { getVirtualCardByCreationRequest, insertVirtualCard, listUserVirtualCards } from "./virtual-card-db";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -103,10 +105,33 @@ export const appRouter = router({
       expiresAt: "09/28",
       sensitiveDataAvailable: true,
     })),
-    create: protectedProcedure.input(z.object({ type: z.enum(["Standard", "Express"]) })).mutation(async ({ ctx, input }) => {
+    my: protectedProcedure.query(({ ctx }) => listUserVirtualCards(ctx.user.id)),
+    create: protectedProcedure.input(z.object({ type: z.enum(["Standard", "Express"]), idempotencyKey: z.string().trim().min(8).max(100).optional() })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
       if (kyc?.status !== "approved") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_APPROVAL_REQUIRED" });
-      return demoCardProvider.createCard({ userId: ctx.user.id, product: input.type });
+      const idempotencyKey = input.idempotencyKey ?? `tchadpay-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const existing = await getVirtualCardByCreationRequest(ctx.user.id, idempotencyKey);
+      if (existing) return existing;
+      if (!(await getDb())) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+
+      let providerCard;
+      try {
+        providerCard = await demoCardProvider.createCard({ userId: ctx.user.id, product: input.type, idempotencyKey });
+      } catch {
+        throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_UNAVAILABLE" });
+      }
+      if (!/^\d{4}$/.test(providerCard.last4)) throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_RESPONSE_INVALID" });
+      return insertVirtualCard({
+        userId: ctx.user.id,
+        creationRequestId: idempotencyKey,
+        provider: "demo",
+        providerCardId: providerCard.providerCardId,
+        product: input.type,
+        status: providerCard.status,
+        last4: providerCard.last4,
+        balanceXaf: 0,
+        currency: "XAF",
+      });
     }),
     topUp: protectedProcedure.input(z.object({ providerCardId: z.string(), amountXaf: z.number().int().min(1000), operator: z.enum(["Airtel Money", "Moov Money"]) })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);

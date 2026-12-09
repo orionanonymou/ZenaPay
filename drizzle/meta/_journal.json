@@ -43,6 +43,13 @@
       "when": 1796820094755,
       "tag": "0005_virtual_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1796820215962,
+      "tag": "0006_ordinary_gargoyle",
+      "breakpoints": true
     }
   ]
 }

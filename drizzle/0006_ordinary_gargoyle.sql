@@ -1,0 +1,2 @@
+ALTER TABLE `virtual_cards` ADD `creationRequestId` varchar(100);--> statement-breakpoint
+ALTER TABLE `virtual_cards` ADD CONSTRAINT `virtual_cards_user_creation_request_unique` UNIQUE(`userId`,`creationRequestId`);
