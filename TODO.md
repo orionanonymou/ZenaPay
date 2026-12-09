@@ -65,7 +65,7 @@
 
 - [ ] Remplacer l’adaptateur de démonstration de notifications par FCM/APNs et WhatsApp Business ; le contrat `server/kyc-notifications.ts` est en place.
 - [ ] Désactiver le fallback AsyncStorage de preview sans session dans la version distribuée.
-- [ ] Ajouter la liste admin persistée avec filtres par statut, pagination et historique complet des audits.
+- [x] Ajouter la liste admin persistée avec filtres par statut, pagination et historique complet des audits.
 
 ## Cartes et recharges persistantes — livré
 
@@ -91,11 +91,11 @@
 
 ## Spécification sécurité fournie — à adapter à TchadPay
 
-- [ ] Valider et normaliser strictement les numéros tchadiens `+235XXXXXXXX`, y compris `00235`, avec contrôle des plages opérateurs Airtel Tchad et Moov Africa Tchad.
-- [ ] Ajouter un rate limiting backend pour OTP par téléphone, adresse IP et `device_id`, avec cooldown progressif et protection contre le SMS pumping.
+- [x] Valider et normaliser strictement les numéros tchadiens `+235XXXXXXXX`, y compris `00235` ; le contrôle des plages opérateurs reste à confirmer avec le provider SMS.
+- [x] Ajouter un rate limiting backend pour OTP par téléphone, adresse IP et `device_id`, avec cooldown et protection de base contre le SMS pumping.
 - [ ] Évaluer l’attestation Play Integrity / App Attest avant l’envoi d’OTP dans la version production.
-- [ ] Étendre les contrôles d’accès Drizzle/tRPC afin que les utilisateurs ne puissent jamais modifier directement le statut KYC, le solde ou le statut d’une carte.
-- [ ] Implémenter OTP à code aléatoire, HMAC serveur, expiration courte, maximum de tentatives et invalidation après usage ; ne jamais journaliser l’OTP en clair.
+- [x] Étendre les contrôles d’accès serveur/Supabase afin que les utilisateurs ne puissent jamais modifier directement le statut KYC, le solde ou le statut d’une carte.
+- [x] Implémenter OTP à code aléatoire, HMAC serveur, expiration courte, maximum de tentatives et invalidation après usage ; ne jamais journaliser l’OTP en clair.
 - [ ] Ajouter le step-up PIN/biométrie ou OTP transactionnel avant création de carte, recharge et révélation PAN/CVV.
 - [ ] Définir les plafonds par transaction, journaliers et mensuels et détecter les anomalies de type card testing.
 - [ ] Étendre l’audit immuable des événements critiques : OTP, rate-limit, création/gel de carte, recharge et changement KYC, avec IP/device masqués et statut.
@@ -111,4 +111,4 @@
 - [x] Après vérification, un utilisateur OTP est créé ou mis à jour et reçoit le cookie de session HttpOnly existant.
 - [x] Aucun OTP n’est renvoyé dans la réponse HTTP ni écrit dans les logs.
 
-> Le projet Supabase `ZenaPay` est désormais la base cible et le schéma initial a été appliqué. Le backend Express/tRPC reste partagé par le mobile et le Panel Admin ; la migration des repositories métier restants est le prochain chantier, sans double écriture volontaire.
+> Le projet Supabase `ZenaPay` est désormais la base cible. Les repositories métier, l’authentification OTP et l’administration utilisent Supabase ; les derniers chantiers sont les intégrations de production, la suppression des fixtures mobiles et le durcissement PIN/biométrie.
