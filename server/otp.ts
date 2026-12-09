@@ -5,6 +5,7 @@ import { getSessionCookieName, getSessionCookieOptions } from "./_core/cookies";
 import { getSupabase } from "./supabase";
 import { upsertUser } from "./db";
 import type { Request, Response } from "express";
+import { recordSecurityAudit } from "./security-audit";
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
@@ -47,7 +48,7 @@ async function deliverOtp(phone: string, code: string) {
   if (!response.ok) throw new Error("OTP_DELIVERY_FAILED");
 }
 
-async function countChallenges(column: "phone" | "request_ip", value: string, since: string) {
+async function countChallenges(column: "phone" | "request_ip" | "device_id", value: string, since: string) {
   const { count, error } = await getSupabase().from("otp_challenges").select("id", { count: "exact", head: true }).eq(column, value).gte("created_at", since);
   if (error) throw new Error("DATABASE_UNAVAILABLE");
   return count ?? 0;
@@ -66,23 +67,33 @@ export async function requestOtp(phoneInput: string, req: Request) {
   const hourAgo = new Date(now.getTime() - WINDOW_HOUR_MS).toISOString();
   const dayAgo = new Date(now.getTime() - WINDOW_DAY_MS).toISOString();
   const ip = getIp(req);
-  const [recentPhone, dailyPhone, recentIp] = await Promise.all([
+  const deviceId = String(req.headers["x-device-id"] ?? "").slice(0, 128) || "unknown";
+  const [recentPhone, dailyPhone, recentIp, recentDevice] = await Promise.all([
     countChallenges("phone", phone, hourAgo),
     countChallenges("phone", phone, dayAgo),
     countChallenges("request_ip", ip, hourAgo),
+    countChallenges("device_id", deviceId, hourAgo),
   ]);
-  if (recentPhone >= 3 || dailyPhone >= 5 || recentIp >= 20) throw new Error("OTP_RATE_LIMITED");
+  if (recentPhone >= 3 || dailyPhone >= 5 || recentIp >= 20 || recentDevice >= 10) {
+    await recordSecurityAudit({ eventType: "otp.rate_limited", phone, requestIp: ip, deviceId, status: "blocked", metadata: { recentPhone, dailyPhone, recentIp, recentDevice } });
+    throw new Error("OTP_RATE_LIMITED");
+  }
 
   const { data: last, error: lastError } = await supabase.from("otp_challenges").select("created_at").eq("phone", phone).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (lastError) throw new Error("DATABASE_UNAVAILABLE");
-  if (last && now.getTime() - new Date(last.created_at).getTime() < COOLDOWN_MS) throw new Error("OTP_COOLDOWN");
+  const cooldownMs = recentPhone >= 2 ? 2 * COOLDOWN_MS : COOLDOWN_MS;
+  if (last && now.getTime() - new Date(last.created_at).getTime() < cooldownMs) {
+    await recordSecurityAudit({ eventType: "otp.cooldown", phone, requestIp: ip, deviceId, status: "blocked", metadata: { cooldownSeconds: cooldownMs / 1000 } });
+    throw new Error("OTP_COOLDOWN");
+  }
 
   const code = generateCode();
   const { error: expireError } = await supabase.from("otp_challenges").update({ status: "expired" }).eq("phone", phone).eq("status", "active");
   if (expireError) throw new Error("DATABASE_UNAVAILABLE");
-  const { error: insertError } = await supabase.from("otp_challenges").insert({ phone, code_hmac: hashCode(code), expires_at: new Date(now.getTime() + OTP_TTL_MS).toISOString(), request_ip: ip, device_id: String(req.headers["x-device-id"] ?? "").slice(0, 128) || null });
+  const { error: insertError } = await supabase.from("otp_challenges").insert({ phone, code_hmac: hashCode(code), expires_at: new Date(now.getTime() + OTP_TTL_MS).toISOString(), request_ip: ip, device_id: deviceId });
   if (insertError) throw new Error("DATABASE_UNAVAILABLE");
-  try { await deliverOtp(phone, code); } catch (error) { await supabase.from("otp_challenges").update({ status: "expired" }).eq("phone", phone).eq("status", "active"); throw error; }
+  try { await deliverOtp(phone, code); } catch (error) { await supabase.from("otp_challenges").update({ status: "expired" }).eq("phone", phone).eq("status", "active"); await recordSecurityAudit({ eventType: "otp.delivery_failed", phone, requestIp: ip, deviceId, status: "failed" }); throw error; }
+  await recordSecurityAudit({ eventType: "otp.requested", phone, requestIp: ip, deviceId, status: "accepted" });
   return { accepted: true as const, expiresInSeconds: OTP_TTL_MS / 1000, maskedPhone: `${phone.slice(0, 6)}****${phone.slice(-2)}` };
 }
 
@@ -90,19 +101,25 @@ export async function verifyOtp(phoneInput: string, code: string, req: Request, 
   const phone = normalizeChadPhone(phoneInput);
   const challenge = await findLatestActive(phone);
   const supabase = getSupabase();
+  const ip = getIp(req);
+  const deviceId = String(req.headers["x-device-id"] ?? "").slice(0, 128) || "unknown";
   if (!challenge || new Date(challenge.expires_at).getTime() <= Date.now()) {
     if (challenge) await supabase.from("otp_challenges").update({ status: "expired" }).eq("id", challenge.id);
+    await recordSecurityAudit({ eventType: "otp.expired", phone, requestIp: ip, deviceId, status: "rejected" });
     throw new Error("OTP_EXPIRED");
   }
-  if (challenge.attempts_count >= MAX_ATTEMPTS) { await supabase.from("otp_challenges").update({ status: "locked" }).eq("id", challenge.id); throw new Error("OTP_LOCKED"); }
+  if (challenge.attempts_count >= MAX_ATTEMPTS) { await supabase.from("otp_challenges").update({ status: "locked" }).eq("id", challenge.id); await recordSecurityAudit({ eventType: "otp.locked", phone, requestIp: ip, deviceId, status: "blocked" }); throw new Error("OTP_LOCKED"); }
   const valid = /^\d{6}$/.test(code) && sameHash(challenge.code_hmac, hashCode(code));
   if (!valid) {
     const attempts = challenge.attempts_count + 1;
     await supabase.from("otp_challenges").update({ attempts_count: attempts, status: attempts >= MAX_ATTEMPTS ? "locked" : "active" }).eq("id", challenge.id);
+    await recordSecurityAudit({ eventType: attempts >= MAX_ATTEMPTS ? "otp.locked" : "otp.failed", phone, requestIp: ip, deviceId, status: attempts >= MAX_ATTEMPTS ? "blocked" : "rejected", metadata: { attempts } });
     throw new Error("OTP_INVALID");
   }
   const { error: verifyError } = await supabase.from("otp_challenges").update({ status: "verified", verified_at: new Date().toISOString() }).eq("id", challenge.id);
   if (verifyError) throw new Error("DATABASE_UNAVAILABLE");
+  await supabase.from("otp_challenges").update({ status: "expired" }).eq("phone", phone).eq("status", "active").neq("id", challenge.id);
+  await recordSecurityAudit({ eventType: "otp.verified", phone, requestIp: ip, deviceId, status: "accepted" });
   const openId = `phone:${phone}`;
   await upsertUser({ openId, phone, loginMethod: "otp", name: `Client ${phone.slice(-4)}`, lastSignedIn: new Date() });
   const token = await sdk.createSessionToken(openId, { name: `Client ${phone.slice(-4)}` });

@@ -92,13 +92,13 @@
 ## Spécification sécurité fournie — à adapter à TchadPay
 
 - [x] Valider et normaliser strictement les numéros tchadiens `+235XXXXXXXX`, y compris `00235` ; le contrôle des plages opérateurs reste à confirmer avec le provider SMS.
-- [x] Ajouter un rate limiting backend pour OTP par téléphone, adresse IP et `device_id`, avec cooldown et protection de base contre le SMS pumping.
+- [x] Ajouter un rate limiting backend pour OTP par téléphone, adresse IP et `device_id`, avec cooldown progressif et protection de base contre le SMS pumping.
 - [ ] Évaluer l’attestation Play Integrity / App Attest avant l’envoi d’OTP dans la version production.
 - [x] Étendre les contrôles d’accès serveur/Supabase afin que les utilisateurs ne puissent jamais modifier directement le statut KYC, le solde ou le statut d’une carte.
 - [x] Implémenter OTP à code aléatoire, HMAC serveur, expiration courte, maximum de tentatives et invalidation après usage ; ne jamais journaliser l’OTP en clair.
 - [ ] Ajouter le step-up PIN/biométrie ou OTP transactionnel avant création de carte, recharge et révélation PAN/CVV.
 - [ ] Définir les plafonds par transaction, journaliers et mensuels et détecter les anomalies de type card testing.
-- [ ] Étendre l’audit immuable des événements critiques : OTP, rate-limit, création/gel de carte, recharge et changement KYC, avec IP/device masqués et statut.
+- [ ] Étendre l’audit immuable aux créations/gels de carte, recharges et changements KYC ; les demandes OTP, échecs OTP, expirations, verrouillages, cooldowns et rate limits sont maintenant journalisés.
 - [ ] Documenter les secrets exclusivement côté serveur (`.env`/gestionnaire de secrets), sans clé provider dans le client mobile.
 - [ ] Produire une checklist de déploiement et des tests de sécurité/rate limiting avant production.
 
