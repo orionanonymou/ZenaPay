@@ -1,96 +1,39 @@
-import { and, desc, eq } from "drizzle-orm";
-import { CardTransaction, InsertCardTransaction, InsertVirtualCard, VirtualCard, cardTransactions, virtualCards } from "../drizzle/schema";
-import { getDb } from "./db";
+import { CardTransaction, InsertCardTransaction, InsertVirtualCard, VirtualCard } from "../drizzle/schema";
+import { getSupabase } from "./supabase";
 
-export async function getVirtualCardByCreationRequest(userId: number, creationRequestId: string) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const rows = await db.select().from(virtualCards).where(and(eq(virtualCards.userId, userId), eq(virtualCards.creationRequestId, creationRequestId))).limit(1);
-  return rows[0];
-}
+type Row = Record<string, any>;
+function mapCard(row: Row): VirtualCard { return { id: Number(row.id), userId: Number(row.user_id), creationRequestId: row.creation_request_id, provider: row.provider, providerCardId: row.provider_card_id, product: row.product, status: row.status, last4: row.last4, expiryMonth: row.expiry_month, expiryYear: row.expiry_year, balanceXaf: row.balance_xaf, currency: row.currency, createdAt: new Date(row.created_at), updatedAt: new Date(row.updated_at), frozenAt: row.frozen_at ? new Date(row.frozen_at) : null, revokedAt: row.revoked_at ? new Date(row.revoked_at) : null } as VirtualCard; }
+function mapTransaction(row: Row): CardTransaction { return { id: Number(row.id), userId: Number(row.user_id), virtualCardId: Number(row.virtual_card_id), type: row.type, idempotencyKey: row.idempotency_key, providerTransactionId: row.provider_transaction_id, operator: row.operator, amountXaf: row.amount_xaf, feeXaf: row.fee_xaf, totalXaf: row.total_xaf, status: row.status, failureCode: row.failure_code, createdAt: new Date(row.created_at), updatedAt: new Date(row.updated_at), completedAt: row.completed_at ? new Date(row.completed_at) : null } as CardTransaction; }
+const cardFields = "id,user_id,creation_request_id,provider,provider_card_id,product,status,last4,expiry_month,expiry_year,balance_xaf,currency,created_at,updated_at,frozen_at,revoked_at";
+const transactionFields = "id,user_id,virtual_card_id,type,idempotency_key,provider_transaction_id,operator,amount_xaf,fee_xaf,total_xaf,status,failure_code,created_at,updated_at,completed_at";
 
-export async function getVirtualCardByProviderId(provider: string, providerCardId: string) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const rows = await db.select().from(virtualCards).where(and(eq(virtualCards.provider, provider), eq(virtualCards.providerCardId, providerCardId))).limit(1);
-  return rows[0];
-}
-
-export async function getUserVirtualCardByProviderId(userId: number, provider: string, providerCardId: string) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const rows = await db.select().from(virtualCards).where(and(eq(virtualCards.userId, userId), eq(virtualCards.provider, provider), eq(virtualCards.providerCardId, providerCardId))).limit(1);
-  return rows[0];
-}
+export async function getVirtualCardByCreationRequest(userId: number, creationRequestId: string) { const { data, error } = await getSupabase().from("virtual_cards").select(cardFields).eq("user_id", userId).eq("creation_request_id", creationRequestId).limit(1).maybeSingle(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return data ? mapCard(data) : undefined; }
+export async function getVirtualCardByProviderId(provider: string, providerCardId: string) { const { data, error } = await getSupabase().from("virtual_cards").select(cardFields).eq("provider", provider).eq("provider_card_id", providerCardId).limit(1).maybeSingle(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return data ? mapCard(data) : undefined; }
+export async function getUserVirtualCardByProviderId(userId: number, provider: string, providerCardId: string) { const { data, error } = await getSupabase().from("virtual_cards").select(cardFields).eq("user_id", userId).eq("provider", provider).eq("provider_card_id", providerCardId).limit(1).maybeSingle(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return data ? mapCard(data) : undefined; }
 
 export async function insertVirtualCard(input: InsertVirtualCard): Promise<VirtualCard> {
-  const db = await getDb();
-  if (!db) throw new Error("DATABASE_UNAVAILABLE");
-
-  try {
-    await db.insert(virtualCards).values(input);
-  } catch (error) {
-    // Une requête répétée ou une course concurrente doit retourner la carte déjà créée.
-    if (input.creationRequestId) {
-      const existing = await getVirtualCardByCreationRequest(input.userId, input.creationRequestId);
-      if (existing) return existing;
-    }
-    const providerExisting = await getVirtualCardByProviderId(input.provider, input.providerCardId);
-    if (providerExisting) return providerExisting;
-    throw error;
+  const payload = { user_id: input.userId, creation_request_id: input.creationRequestId ?? null, provider: input.provider, provider_card_id: input.providerCardId, product: input.product, status: input.status ?? "active", last4: input.last4, expiry_month: input.expiryMonth ?? null, expiry_year: input.expiryYear ?? null, balance_xaf: input.balanceXaf ?? 0, currency: input.currency ?? "XAF", frozen_at: input.frozenAt?.toISOString() ?? null, revoked_at: input.revokedAt?.toISOString() ?? null };
+  const { data, error } = await getSupabase().from("virtual_cards").insert(payload).select(cardFields).single();
+  if (error) {
+    const existing = input.creationRequestId ? await getVirtualCardByCreationRequest(input.userId, input.creationRequestId) : await getVirtualCardByProviderId(input.provider, input.providerCardId);
+    if (existing) return existing;
+    throw new Error("DATABASE_UNAVAILABLE");
   }
-
-  const created = input.creationRequestId
-    ? await getVirtualCardByCreationRequest(input.userId, input.creationRequestId)
-    : await getVirtualCardByProviderId(input.provider, input.providerCardId);
-  if (!created) throw new Error("VIRTUAL_CARD_INSERT_NOT_FOUND");
-  return created;
+  return mapCard(data);
 }
-
-export async function listUserVirtualCards(userId: number) {
-  const db = await getDb();
-  if (!db) return [];
-  return db.select().from(virtualCards).where(eq(virtualCards.userId, userId)).orderBy(desc(virtualCards.createdAt));
-}
-
-export async function getUserVirtualCard(userId: number, cardId: number) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const rows = await db.select().from(virtualCards).where(and(eq(virtualCards.id, cardId), eq(virtualCards.userId, userId))).limit(1);
-  return rows[0];
-}
-
-export async function getCardTransactionByIdempotency(userId: number, idempotencyKey: string) {
-  const db = await getDb();
-  if (!db) return undefined;
-  const rows = await db.select().from(cardTransactions).where(and(eq(cardTransactions.userId, userId), eq(cardTransactions.idempotencyKey, idempotencyKey))).limit(1);
-  return rows[0];
-}
+export async function listUserVirtualCards(userId: number) { const { data, error } = await getSupabase().from("virtual_cards").select(cardFields).eq("user_id", userId).order("created_at", { ascending: false }); if (error) throw new Error("DATABASE_UNAVAILABLE"); return (data ?? []).map(mapCard); }
+export async function getUserVirtualCard(userId: number, cardId: number) { const { data, error } = await getSupabase().from("virtual_cards").select(cardFields).eq("id", cardId).eq("user_id", userId).limit(1).maybeSingle(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return data ? mapCard(data) : undefined; }
+export async function getCardTransactionByIdempotency(userId: number, idempotencyKey: string) { const { data, error } = await getSupabase().from("card_transactions").select(transactionFields).eq("user_id", userId).eq("idempotency_key", idempotencyKey).limit(1).maybeSingle(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return data ? mapTransaction(data) : undefined; }
 
 export async function insertCardTransaction(input: InsertCardTransaction): Promise<CardTransaction> {
-  const db = await getDb();
-  if (!db) throw new Error("DATABASE_UNAVAILABLE");
-  try {
-    await db.insert(cardTransactions).values(input);
-  } catch (error) {
+  const payload = { user_id: input.userId, virtual_card_id: input.virtualCardId, type: input.type, idempotency_key: input.idempotencyKey, provider_transaction_id: input.providerTransactionId ?? null, operator: input.operator, amount_xaf: input.amountXaf, fee_xaf: input.feeXaf, total_xaf: input.totalXaf, status: input.status ?? "pending", failure_code: input.failureCode ?? null, completed_at: input.completedAt?.toISOString() ?? null };
+  const { data, error } = await getSupabase().from("card_transactions").insert(payload).select(transactionFields).single();
+  if (error) {
     const existing = await getCardTransactionByIdempotency(input.userId, input.idempotencyKey);
     if (existing) return existing;
-    if (input.providerTransactionId) {
-      const rows = await db.select().from(cardTransactions).where(eq(cardTransactions.providerTransactionId, input.providerTransactionId)).limit(1);
-      if (rows[0]) return rows[0];
-    }
-    throw error;
+    if (input.providerTransactionId) { const { data: providerRow } = await getSupabase().from("card_transactions").select(transactionFields).eq("provider_transaction_id", input.providerTransactionId).limit(1).maybeSingle(); if (providerRow) return mapTransaction(providerRow); }
+    throw new Error("DATABASE_UNAVAILABLE");
   }
-  const created = await getCardTransactionByIdempotency(input.userId, input.idempotencyKey);
-  if (!created) throw new Error("CARD_TRANSACTION_INSERT_NOT_FOUND");
-  return created;
+  return mapTransaction(data);
 }
-
-export async function listUserCardTransactions(userId: number, virtualCardId?: number) {
-  const db = await getDb();
-  if (!db) return [];
-  const condition = virtualCardId
-    ? and(eq(cardTransactions.userId, userId), eq(cardTransactions.virtualCardId, virtualCardId))
-    : eq(cardTransactions.userId, userId);
-  return db.select().from(cardTransactions).where(condition).orderBy(desc(cardTransactions.createdAt));
-}
+export async function listUserCardTransactions(userId: number, virtualCardId?: number) { let query = getSupabase().from("card_transactions").select(transactionFields).eq("user_id", userId).order("created_at", { ascending: false }); if (virtualCardId) query = query.eq("virtual_card_id", virtualCardId); const { data, error } = await query; if (error) throw new Error("DATABASE_UNAVAILABLE"); return (data ?? []).map(mapTransaction); }

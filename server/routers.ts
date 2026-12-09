@@ -17,7 +17,6 @@ import { getAdminDashboardActivity, getAdminDashboardSummary } from "./admin-das
 import { getAdminUserDetail, listAdminUsers } from "./admin-users";
 import { getAdminCardDetail, listAdminCards } from "./admin-cards";
 import { requestOtp, verifyOtp } from "./otp";
-import { getDb } from "./db";
 import { getCardTransactionByIdempotency, getUserVirtualCardByProviderId, getVirtualCardByCreationRequest, insertCardTransaction, insertVirtualCard, listUserCardTransactions, listUserVirtualCards } from "./virtual-card-db";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
@@ -137,7 +136,6 @@ export const appRouter = router({
       const idempotencyKey = input.idempotencyKey ?? `tchadpay-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const existing = await getVirtualCardByCreationRequest(ctx.user.id, idempotencyKey);
       if (existing) return existing;
-      if (!(await getDb())) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
 
       let providerCard;
       try {
@@ -167,7 +165,6 @@ export const appRouter = router({
       const idempotencyKey = input.idempotencyKey ?? `tchadpay-topup-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const existing = await getCardTransactionByIdempotency(ctx.user.id, idempotencyKey);
       if (existing) return existing;
-      if (!(await getDb())) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
       const feeXaf = Math.round(input.amountXaf * 0.03);
       let providerTransaction;
       try {
