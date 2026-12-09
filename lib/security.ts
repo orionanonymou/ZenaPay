@@ -21,6 +21,7 @@ export async function savePin(pin: string) {
 }
 export async function hasPin() { return Boolean(await getValue(PIN_KEY)); }
 export async function verifyPin(pin: string) { return (await getValue(PIN_KEY)) === pin; }
+export async function getStoredPin() { return getValue(PIN_KEY); }
 export async function setBiometricEnabled(enabled: boolean) { await setValue(BIOMETRIC_KEY, enabled ? "1" : "0"); }
 export async function isBiometricEnabled() { return (await getValue(BIOMETRIC_KEY)) === "1"; }
 export async function getBiometricSupport() {

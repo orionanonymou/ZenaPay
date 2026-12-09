@@ -20,6 +20,7 @@ import { requestOtp, verifyOtp } from "./otp";
 import { getCardTransactionByIdempotency, getUserVirtualCardByProviderId, getVirtualCardByCreationRequest, insertCardTransaction, insertVirtualCard, listUserCardTransactions, listUserVirtualCards } from "./virtual-card-db";
 import { assertTopUpRiskLimits } from "./card-risk";
 import { recordSecurityAudit } from "./security-audit";
+import { consumeStepUp, issueStepUp, setUserPin, type StepUpAction } from "./step-up";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -98,6 +99,10 @@ export const appRouter = router({
       return { success: true as const };
     }),
   }),
+  security: router({
+    setPin: protectedProcedure.input(z.object({ pin: z.string().regex(/^\d{4}$/) })).mutation(({ ctx, input }) => setUserPin(ctx.user.id, input.pin)),
+    stepUp: protectedProcedure.input(z.object({ action: z.enum(["create_card", "top_up", "reveal_card", "change_phone"]), pin: z.string().regex(/^\d{4}$/), method: z.enum(["pin", "biometric"]).default("pin") })).mutation(({ ctx, input }) => issueStepUp({ userId: ctx.user.id, action: input.action as StepUpAction, pin: input.pin, method: input.method, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined })),
+  }),
 
   adminDashboard: router({
     summary: adminProcedure.query(() => getAdminDashboardSummary()),
@@ -124,20 +129,16 @@ export const appRouter = router({
       fee: input.type === "Standard" ? 1200 : 800,
       currency: "XAF",
     })),
-    secureDetails: publicProcedure.input(z.object({ cardId: z.string() })).query(({ input }) => ({
-      cardId: input.cardId,
-      maskedNumber: "•••• •••• •••• 4821",
-      expiresAt: "09/28",
-      sensitiveDataAvailable: true,
-    })),
+    secureDetails: protectedProcedure.input(z.object({ cardId: z.string(), stepUpToken: z.string().min(20) })).query(async ({ ctx, input }) => { await consumeStepUp({ userId: ctx.user.id, action: "reveal_card", token: input.stepUpToken }); return { cardId: input.cardId, sensitiveDataAvailable: false, message: "Les données sensibles seront fournies par le provider de cartes sécurisé." }; }),
     my: protectedProcedure.query(({ ctx }) => listUserVirtualCards(ctx.user.id)),
     transactions: protectedProcedure.input(z.object({ virtualCardId: z.number().int().positive().optional() }).optional()).query(({ ctx, input }) => listUserCardTransactions(ctx.user.id, input?.virtualCardId)),
-    create: protectedProcedure.input(z.object({ type: z.enum(["Standard", "Express"]), idempotencyKey: z.string().trim().min(8).max(100).optional() })).mutation(async ({ ctx, input }) => {
+    create: protectedProcedure.input(z.object({ type: z.enum(["Standard", "Express"]), idempotencyKey: z.string().trim().min(8).max(100).optional(), stepUpToken: z.string().min(20) })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
       if (kyc?.status !== "approved") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_APPROVAL_REQUIRED" });
       const idempotencyKey = input.idempotencyKey ?? `tchadpay-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const existing = await getVirtualCardByCreationRequest(ctx.user.id, idempotencyKey);
       if (existing) return existing;
+      await consumeStepUp({ userId: ctx.user.id, action: "create_card", token: input.stepUpToken });
 
       let providerCard;
       try {
@@ -160,7 +161,7 @@ export const appRouter = router({
       await recordSecurityAudit({ eventType: "card.created", userId: ctx.user.id, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { virtualCardId: createdCard.id, provider: "demo", product: input.type } });
       return createdCard;
     }),
-    topUp: protectedProcedure.input(z.object({ providerCardId: z.string().trim().min(1).max(255), amountXaf: z.number().int().min(1000).max(5_000_000), operator: z.enum(["Airtel Money", "Moov Money"]), idempotencyKey: z.string().trim().min(8).max(100).optional() })).mutation(async ({ ctx, input }) => {
+    topUp: protectedProcedure.input(z.object({ providerCardId: z.string().trim().min(1).max(255), amountXaf: z.number().int().min(1000).max(5_000_000), operator: z.enum(["Airtel Money", "Moov Money"]), idempotencyKey: z.string().trim().min(8).max(100).optional(), stepUpToken: z.string().min(20) })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
       if (kyc?.status !== "approved") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_APPROVAL_REQUIRED" });
       const card = await getUserVirtualCardByProviderId(ctx.user.id, "demo", input.providerCardId);
@@ -169,6 +170,7 @@ export const appRouter = router({
       const idempotencyKey = input.idempotencyKey ?? `tchadpay-topup-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const existing = await getCardTransactionByIdempotency(ctx.user.id, idempotencyKey);
       if (existing) return existing;
+      await consumeStepUp({ userId: ctx.user.id, action: "top_up", token: input.stepUpToken });
       try {
         await assertTopUpRiskLimits({ userId: ctx.user.id, virtualCardId: card.id, amountXaf: input.amountXaf, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined });
       } catch (error) {

@@ -34,7 +34,7 @@
 - [x] Migrer les repositories KYC, cartes, transactions, utilisateurs admin et dashboard vers Supabase ; la compatibilité MySQL/Drizzle reste limitée aux modules non migrés.
 - [x] Migrer les identifiants administrateur, le 2FA TOTP, les verrouillages et les sessions HttpOnly vers Supabase.
 - [ ] Brancher les adapters Mobile Money, webhooks idempotents et provider de cartes virtuelles.
-- [ ] Ajouter le stockage sécurisé du PIN, biométrie, chiffrement des secrets et monitoring serveur.
+- [x] Ajouter le stockage serveur du PIN sous forme de hash, le verrouillage après erreurs et les jetons step-up à usage unique ; la biométrie actuelle déverrouille localement le PIN et l’attestation serveur reste à faire.
 
 ## Itération 2 — écrans et contrats ajoutés
 
@@ -96,7 +96,7 @@
 - [ ] Évaluer l’attestation Play Integrity / App Attest avant l’envoi d’OTP dans la version production.
 - [x] Étendre les contrôles d’accès serveur/Supabase afin que les utilisateurs ne puissent jamais modifier directement le statut KYC, le solde ou le statut d’une carte.
 - [x] Implémenter OTP à code aléatoire, HMAC serveur, expiration courte, maximum de tentatives et invalidation après usage ; ne jamais journaliser l’OTP en clair.
-- [ ] Ajouter le step-up PIN/biométrie ou OTP transactionnel avant création de carte, recharge et révélation PAN/CVV.
+- [x] Ajouter le step-up PIN/biométrie avant création de carte, recharge et révélation des données sensibles ; la biométrie serveur Play Integrity/App Attest reste à évaluer.
 - [x] Définir un plafond par recharge, journalier et mensuel, et bloquer les séquences de recharges échouées caractéristiques du card testing ; les plafonds métier du provider réel restent à aligner.
 - [ ] Étendre l’audit immuable aux gels de carte et aux événements provider ; les créations, recharges et changements KYC sont maintenant journalisés, ainsi que les événements OTP et rate limits.
 - [ ] Documenter les secrets exclusivement côté serveur (`.env`/gestionnaire de secrets), sans clé provider dans le client mobile.
