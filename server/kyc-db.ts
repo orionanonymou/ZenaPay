@@ -38,6 +38,16 @@ export async function createKycSubmission(input: { userId: number; documentType:
   return mapSubmission(data);
 }
 export async function attachAdvancedDocuments(input: { submissionId: number; userId: number; idDocumentKey: string; selfieHoldingKey: string; idDocumentSha256: string; selfieHoldingSha256: string }) { const prefix = `private/kyc/${input.userId}/advanced/`; if (!input.idDocumentKey.startsWith(prefix) || !input.selfieHoldingKey.startsWith(prefix)) throw new Error("DOCUMENT_KEY_INVALID"); const { data, error } = await getSupabase().from("kyc_submissions").update({ advanced_id_document_key: input.idDocumentKey, advanced_selfie_holding_key: input.selfieHoldingKey, advanced_id_document_sha256: input.idDocumentSha256, advanced_selfie_holding_sha256: input.selfieHoldingSha256, updated_at: new Date().toISOString() }).eq("id", input.submissionId).eq("user_id", input.userId).eq("status", "pending").select("*").single(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return mapSubmission(data); }
+export async function createAdvancedKycSubmission(input: { userId: number; idDocumentKey: string; selfieHoldingKey: string; idDocumentSha256: string; selfieHoldingSha256: string }) {
+  const prefix = `private/kyc/${input.userId}/advanced/`;
+  if (!input.idDocumentKey.startsWith(prefix) || !input.selfieHoldingKey.startsWith(prefix)) throw new Error("DOCUMENT_KEY_INVALID");
+  const { data: previous, error: previousError } = await getSupabase().from("kyc_submissions").select("document_type,id_document_key,selfie_key,id_document_sha256,selfie_sha256").eq("user_id", input.userId).eq("status", "approved").order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+  if (previousError) throw new Error("DATABASE_UNAVAILABLE");
+  if (!previous) throw new Error("STANDARD_KYC_REQUIRED");
+  const { data, error } = await getSupabase().from("kyc_submissions").insert({ user_id: input.userId, document_type: previous.document_type, id_document_key: previous.id_document_key, selfie_key: previous.selfie_key, id_document_sha256: previous.id_document_sha256, selfie_sha256: previous.selfie_sha256, advanced_id_document_key: input.idDocumentKey, advanced_selfie_holding_key: input.selfieHoldingKey, advanced_id_document_sha256: input.idDocumentSha256, advanced_selfie_holding_sha256: input.selfieHoldingSha256, status: "pending" }).select("*").single();
+  if (error) throw new Error("DATABASE_UNAVAILABLE");
+  return mapSubmission(data);
+}
 
 export async function listAdminKyc(input: { status?: KycStatus; documentType?: DocumentType; search?: string; cursor?: string; limit: number }) {
   const supabase = getSupabase();

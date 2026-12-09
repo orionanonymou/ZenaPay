@@ -10,6 +10,7 @@ const navigation = [
   { label: "KYC", icon: "shield-checkmark-outline" as const, href: "/admin/kyc", enabled: true },
   { label: "Utilisateurs", icon: "people-outline" as const, href: "/admin/users", enabled: true },
   { label: "Cartes virtuelles", icon: "card-outline" as const, href: "/admin/cards", enabled: true },
+  { label: "Catalogue cartes", icon: "pricetags-outline" as const, href: "/admin/card-plans", enabled: true },
   { label: "Transactions", icon: "swap-horizontal-outline" as const, href: "/admin/transactions", enabled: false },
   { label: "Packs & offres", icon: "pricetags-outline" as const, href: "/admin/packs", enabled: false },
   { label: "Support", icon: "chatbubbles-outline" as const, href: "/admin/support", enabled: false },

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { PropsWithChildren, ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { VirtualCard } from "@/lib/tchadpay-data";
@@ -100,6 +100,7 @@ export function BalanceCard({ balance, card, onPress }: { balance: number; card:
 export function CardPreview({ card, onPress, onReveal, sensitiveVisible = false }: { card: VirtualCard; onPress?: () => void; onReveal?: () => void; sensitiveVisible?: boolean }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.previewCard, card.status === "frozen" && styles.previewFrozen, pressed && styles.cardPressed]}>
+      <ImageBackground source={card.type === "Express" ? require("@/assets/zenapay/card-express.jpeg") : require("@/assets/zenapay/card-standard.jpeg")} resizeMode="cover" style={styles.referenceCardArt} imageStyle={styles.referenceCardImage}><View style={styles.referenceCardWash} /></ImageBackground>
       <View style={styles.previewHeader}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Image source={require("@/assets/zenapay/logo-mark.jpeg")} style={styles.cardLogo} /><View><Text style={styles.previewBank}>ZenaPay</Text><Text style={styles.previewTagline}>SIMPLE. SÉCURISÉ. SANS FRONTIÈRES.</Text></View></View><Text style={styles.previewVisa}>VISA</Text></View>
       <Text style={styles.previewHolder}>{card.holder}</Text>
       <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>{sensitiveVisible ? `0000-0000-0000-${card.last4}` : `••••-••••-••••-${card.last4}`}</Text><Pressable onPress={(event) => { event.stopPropagation(); onReveal?.(); }} hitSlop={10} accessibilityLabel="Afficher les informations sensibles"><Ionicons name={sensitiveVisible ? "eye-off-outline" : "eye-outline"} size={27} color={colors.blue} /></Pressable></View>
@@ -163,6 +164,9 @@ export const styles = StyleSheet.create({
   cardPatternOne: { position: "absolute", width: 145, height: 145, borderRadius: 100, borderWidth: 1, borderColor: "rgba(244,163,64,0.28)", right: -45, top: -50 },
   cardPatternTwo: { position: "absolute", width: 100, height: 100, borderRadius: 100, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", right: 10, top: -14 },
   previewCard: { minHeight: 212, borderRadius: 24, padding: 20, backgroundColor: "#EEF0F2", borderWidth: 1, borderColor: "#D7DCE2", position: "relative", overflow: "hidden" },
+  referenceCardArt: { ...StyleSheet.absoluteFill, opacity: 0.28 },
+  referenceCardImage: { borderRadius: 24 },
+  referenceCardWash: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(255,255,255,0.72)" },
   cardLogo: { width: 25, height: 25, borderRadius: 8 },
   previewFrozen: { backgroundColor: "#E2E5E8" },
   previewHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },

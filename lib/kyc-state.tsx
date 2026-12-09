@@ -5,9 +5,9 @@ import { trpc } from "@/lib/trpc";
 
 export type KycStatus = "pending" | "approved" | "rejected";
 export type KycDocumentType = "cni" | "passport" | "driving_license";
-export type KycSubmission = { id?: number; status: KycStatus; kycTier?: "unverified" | "standard" | "advanced"; documentType: KycDocumentType; idDocumentUri: string; selfieUri: string; idDocumentKey?: string; selfieKey?: string; rejectionReason?: string; submittedAt?: string; reviewedAt?: string };
+export type KycSubmission = { id?: number; status: KycStatus; kycTier?: "unverified" | "standard" | "advanced"; documentType: KycDocumentType; idDocumentUri: string; selfieUri: string; advancedIdDocumentUri?: string; advancedSelfieHoldingUri?: string; idDocumentKey?: string; selfieKey?: string; advancedIdDocumentKey?: string; advancedSelfieHoldingKey?: string; rejectionReason?: string; submittedAt?: string; reviewedAt?: string };
 const KEY = "tchadpay.kyc";
-const KycContext = createContext<{ submission: KycSubmission | null; source: "server" | "demo"; submit: (input: Omit<KycSubmission, "status" | "submittedAt">) => Promise<void>; review: (status: Extract<KycStatus, "approved" | "rejected">, reason?: string) => Promise<void> } | null>(null);
+const KycContext = createContext<{ submission: KycSubmission | null; source: "server" | "demo"; submit: (input: Omit<KycSubmission, "status" | "submittedAt">) => Promise<void>; submitAdvanced: (input: { idDocumentUri: string; selfieHoldingUri: string }) => Promise<void>; review: (status: Extract<KycStatus, "approved" | "rejected">, reason?: string) => Promise<void> } | null>(null);
 
 async function toDataUrl(uri: string) {
   const response = await fetch(uri);
@@ -21,7 +21,9 @@ export function KycProvider({ children }: { children: React.ReactNode }) {
   const [localSubmission, setLocalSubmission] = useState<KycSubmission | null>(null);
   const remote = trpc.kyc.me.useQuery(undefined, { retry: false, staleTime: 30_000 });
   const upload = trpc.kyc.uploadDocument.useMutation();
+  const uploadAdvanced = trpc.kyc.uploadAdvancedDocument.useMutation();
   const submitRemote = trpc.kyc.submit.useMutation();
+  const submitAdvancedRemote = trpc.kyc.submitAdvanced.useMutation();
   const allowPreviewFallback = process.env.NODE_ENV !== "production";
   useEffect(() => { if (!allowPreviewFallback) return; AsyncStorage.getItem(KEY).then((value) => { if (value) setLocalSubmission(JSON.parse(value) as KycSubmission); }).catch(() => undefined); }, [allowPreviewFallback]);
   const persistLocal = async (next: KycSubmission) => { setLocalSubmission(next); if (allowPreviewFallback) await AsyncStorage.setItem(KEY, JSON.stringify(next)); };
@@ -39,10 +41,23 @@ export function KycProvider({ children }: { children: React.ReactNode }) {
     // Preview sans session uniquement : le serveur demeure l’autorité en production.
     await persistLocal({ ...input, status: "pending", submittedAt: new Date().toISOString(), rejectionReason: undefined });
   };
+  const submitAdvanced = async (input: { idDocumentUri: string; selfieHoldingUri: string }) => {
+    if (remote.error?.data?.code === "UNAUTHORIZED" && allowPreviewFallback) {
+      await persistLocal({ ...(localSubmission ?? { documentType: "cni", idDocumentUri: "", selfieUri: "" }), ...input, advancedSelfieHoldingUri: input.selfieHoldingUri, status: "pending", submittedAt: new Date().toISOString(), kycTier: "standard" });
+      return;
+    }
+    const [id, selfieHolding] = await Promise.all([toDataUrl(input.idDocumentUri), toDataUrl(input.selfieHoldingUri)]);
+    const [idUpload, selfieUpload] = await Promise.all([
+      uploadAdvanced.mutateAsync({ kind: "id", contentBase64: id.base64, contentType: id.contentType }),
+      uploadAdvanced.mutateAsync({ kind: "selfie_holding", contentBase64: selfieHolding.base64, contentType: selfieHolding.contentType }),
+    ]);
+    await submitAdvancedRemote.mutateAsync({ idDocumentKey: idUpload.key, selfieHoldingKey: selfieUpload.key, idDocumentSha256: idUpload.sha256, selfieHoldingSha256: selfieUpload.sha256 });
+    await remote.refetch();
+  };
   const review = async (status: Extract<KycStatus, "approved" | "rejected">, reason?: string) => { if (localSubmission) await persistLocal({ ...localSubmission, status, rejectionReason: status === "rejected" ? reason : undefined, reviewedAt: new Date().toISOString() }); };
   const remoteSubmission = remote.data && "documentType" in remote.data ? remote.data : null;
-  const submission = remoteSubmission ? { id: remoteSubmission.id, status: remoteSubmission.status, kycTier: remoteSubmission.kycTier ?? "unverified", documentType: remoteSubmission.documentType, idDocumentUri: "", selfieUri: "", idDocumentKey: remoteSubmission.idDocumentKey, selfieKey: remoteSubmission.selfieKey, rejectionReason: remoteSubmission.rejectionReason ?? undefined, submittedAt: remoteSubmission.submittedAt ? new Date(remoteSubmission.submittedAt).toISOString() : undefined, reviewedAt: remoteSubmission.reviewedAt ? new Date(remoteSubmission.reviewedAt).toISOString() : undefined } : localSubmission;
-  const value = useMemo(() => ({ submission, source: remote.data ? "server" as const : "demo" as const, submit, review }), [submission, remote.data]);
+  const submission = remoteSubmission ? { id: remoteSubmission.id, status: remoteSubmission.status, kycTier: remoteSubmission.kycTier ?? "unverified", documentType: remoteSubmission.documentType, idDocumentUri: "", selfieUri: "", advancedIdDocumentUri: "", advancedSelfieHoldingUri: "", idDocumentKey: remoteSubmission.idDocumentKey, selfieKey: remoteSubmission.selfieKey, advancedIdDocumentKey: remoteSubmission.advancedIdDocumentKey, advancedSelfieHoldingKey: remoteSubmission.advancedSelfieHoldingKey, rejectionReason: remoteSubmission.rejectionReason ?? undefined, submittedAt: remoteSubmission.submittedAt ? new Date(remoteSubmission.submittedAt).toISOString() : undefined, reviewedAt: remoteSubmission.reviewedAt ? new Date(remoteSubmission.reviewedAt).toISOString() : undefined } : localSubmission;
+  const value = useMemo(() => ({ submission, source: remote.data ? "server" as const : "demo" as const, submit, submitAdvanced, review }), [submission, remote.data]);
   return <KycContext.Provider value={value}>{children}</KycContext.Provider>;
 }
 export function useKyc() { const value = useContext(KycContext); if (!value) throw new Error("useKyc must be used inside KycProvider"); return value; }

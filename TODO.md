@@ -118,7 +118,8 @@
 - [x] Ajouter les contraintes SQL empêchant Express sans Standard/Avancé et Standard sans Avancé.
 - [x] Ajouter le catalogue Supabase `card_plans` avec les offres Express 1 mois et Standard 3 mois, leurs frais et plafonds ; les données sont appliquées dans le projet `ZenaPay`.
 - [x] Persister `card_plan_id` sur les cartes et afficher les offres actives sur l’écran mobile Cartes.
-- [ ] Ajouter l’écran mobile de dépôt des deux justificatifs avancés et l’écran admin de gestion éditable des plans.
-- [ ] Brancher la sélection visuelle complète des cartes fournies sans exposer de données fictives du modèle.
+- [x] Ajouter l’écran mobile de dépôt des deux justificatifs avancés et la soumission serveur dans un bucket privé.
+- [x] Ajouter l’écran admin de gestion éditable des plans Express et Standard, protégé par la session admin renforcée.
+- [x] Brancher les visuels Express/Standard comme arrière-plan atténué sans utiliser les données imprimées de référence ; les informations affichées restent dynamiques et masquées par défaut.
 
 > Le projet Supabase `ZenaPay` est désormais la base cible. Les repositories métier, l’authentification OTP et l’administration utilisent Supabase ; les derniers chantiers sont les intégrations de production, la suppression des fixtures mobiles et le durcissement PIN/biométrie.
