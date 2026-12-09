@@ -1,22 +1,42 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Alert, ScrollView, Text, TextInput, View } from "react-native";
+import { useState } from "react";
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { AppHeader, BrandMark, colors, PrimaryButton, SecondaryButton } from "@/components/tchadpay-ui";
+import { BrandMark, colors, PrimaryButton, SecondaryButton } from "@/components/tchadpay-ui";
 import { ScreenContainer } from "@/components/screen-container";
 import { trpc } from "@/lib/trpc";
-import { authenticateBiometric, getStoredPin, hasPin } from "@/lib/security";
+import { authenticateBiometric, getStoredPin, isBiometricEnabled } from "@/lib/security";
+
+const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"];
 
 export default function LoginScreen() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
-  const [hasLocalPin, setHasLocalPin] = useState(false);
-  useEffect(() => { void hasPin().then(setHasLocalPin); }, []);
+  const [registered, setRegistered] = useState<boolean | null>(null);
+  const [displayName, setDisplayName] = useState("");
   const valid = /^[6-9]\d{7}$/.test(phone);
-  const requestOtp = trpc.otp.request.useMutation({ onSuccess: (result) => router.push({ pathname: "/auth/otp", params: { phone: result.maskedPhone, normalizedPhone: `+235${phone}` } }), onError: (error) => Alert.alert("Code indisponible", error.message) });
-  const loginPin = trpc.auth.loginPin.useMutation({ onSuccess: () => router.replace("/(tabs)"), onError: (error) => Alert.alert("Connexion refusée", error.message === "PIN_LOGIN_INVALID" ? "Numéro ou PIN incorrect." : error.message) });
-  const loginBiometric = async () => { const result = await authenticateBiometric(); if (!result.success) return; const stored = await getStoredPin(); if (!stored) return Alert.alert("PIN requis", "Configurez d’abord votre PIN sur cet appareil."); loginPin.mutate({ phone: `+235${phone}`, pin: stored }); };
-  return <ScreenContainer containerClassName="bg-[#F6F8FC]"><ScrollView contentContainerStyle={{ flexGrow: 1, padding: 20 }}><AppHeader title="Connexion" subtitle="Retrouvez votre espace ZenaPay" back /><View style={{ flex: 1, paddingTop: 28 }}><BrandMark /><Text style={{ color: colors.text, fontSize: 28, lineHeight: 34, fontWeight: "900", marginTop: 28 }}>Votre numéro de téléphone</Text><Text style={{ color: colors.muted, fontSize: 14, lineHeight: 21, marginTop: 10 }}>Nouveau client : recevez un OTP. Client existant : utilisez votre PIN ou votre biométrie.</Text><View style={{ backgroundColor: colors.surface, borderRadius: 17, borderWidth: 1, borderColor: phone ? colors.blue : colors.border, marginTop: 27, padding: 15 }}><Text style={{ color: colors.muted, fontSize: 11, fontWeight: "700" }}>NUMÉRO TCHADIEN</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 9, marginTop: 7 }}><Text style={{ color: colors.text, fontSize: 17, fontWeight: "800" }}>+235</Text><TextInput value={phone} onChangeText={(value) => setPhone(value.replace(/\D/g, "").slice(0, 8))} keyboardType="phone-pad" placeholder="66 00 00 00" placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text, fontSize: 18, fontWeight: "800" }} /></View></View>{hasLocalPin && <><TextInput value={pin} onChangeText={(value) => setPin(value.replace(/\D/g, "").slice(0, 4))} secureTextEntry keyboardType="number-pad" maxLength={4} placeholder="PIN à 4 chiffres" placeholderTextColor={colors.muted} style={{ backgroundColor: colors.surface, borderRadius: 17, padding: 16, marginTop: 12, color: colors.text, fontSize: 18, letterSpacing: 8 }} /><View style={{ marginTop: 10 }}><PrimaryButton disabled={!valid || pin.length !== 4 || loginPin.isPending} icon="key" onPress={() => loginPin.mutate({ phone: `+235${phone}`, pin })}>Se connecter avec le PIN</PrimaryButton></View><View style={{ marginTop: 10 }}><SecondaryButton icon="finger-print" onPress={() => void loginBiometric()}>Utiliser la biométrie</SecondaryButton></View></>}</View><View style={{ gap: 10 }}><PrimaryButton disabled={!valid || requestOtp.isPending} icon="chatbubble-ellipses-outline" onPress={() => requestOtp.mutate({ phone: `+235${phone}` })}>{requestOtp.isPending ? "Envoi sécurisé…" : "Nouveau client : recevoir un OTP"}</PrimaryButton></View></ScrollView></ScreenContainer>;
+  const lookup = trpc.auth.lookupPhone.useMutation({
+    onSuccess: (result) => { setRegistered(result.registered); setDisplayName(result.displayName || ""); setPin(""); if (!result.registered) requestOtp.mutate({ phone: `+235${phone}` }); },
+    onError: (error) => Alert.alert("Numéro invalide", error.message === "PHONE_CHAD_INVALID" ? "Saisissez un numéro tchadien valide." : "Impossible de vérifier ce numéro."),
+  });
+  const requestOtp = trpc.otp.request.useMutation({
+    onSuccess: (result) => router.push({ pathname: "/auth/otp", params: { phone: result.maskedPhone, normalizedPhone: `+235${phone}` } }),
+    onError: (error) => Alert.alert("Code indisponible", error.message),
+  });
+  const loginPin = trpc.auth.loginPin.useMutation({
+    onSuccess: () => router.replace("/(tabs)"),
+    onError: (error) => { setPin(""); Alert.alert("Connexion refusée", error.message === "PIN_LOGIN_INVALID" ? "Numéro ou PIN incorrect." : error.message); },
+  });
+  const continueFlow = () => { if (!valid) return; if (registered === true) return; lookup.mutate({ phone: `+235${phone}` }); };
+  const submitPin = () => { if (pin.length === 4) loginPin.mutate({ phone: `+235${phone}`, pin }); };
+  const biometricLogin = async () => { const enabled = await isBiometricEnabled(); if (!enabled) return Alert.alert("Biométrie non configurée", "Activez la biométrie dans Sécurité après votre première connexion."); const result = await authenticateBiometric(); if (!result.success) return; const stored = await getStoredPin(); if (!stored) return Alert.alert("PIN requis", "Votre PIN sécurisé est indisponible sur cet appareil."); loginPin.mutate({ phone: `+235${phone}`, pin: stored }); };
+  const pressDigit = (digit: string) => digit === "⌫" ? setPin((value) => value.slice(0, -1)) : setPin((value) => value.length < 4 ? value + digit : value);
+
+  return <ScreenContainer containerClassName="bg-[#071936]"><ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24 }} keyboardShouldPersistTaps="handled"><View style={{ alignItems: "center", paddingTop: 24 }}><BrandMark /><Text style={{ color: colors.white, fontSize: 27, fontWeight: "900", marginTop: 34 }}>{registered ? `Bonjour${displayName ? ` ${displayName}` : ""}` : "Bienvenue sur ZenaPay"}</Text><Text style={{ color: "#B9C6E1", fontSize: 14, textAlign: "center", lineHeight: 21, marginTop: 10, maxWidth: 320 }}>{registered ? "Saisissez votre code PIN pour accéder à votre compte." : "Entrez votre numéro pour commencer."}</Text></View>
+    <View style={{ marginTop: 28 }}><Text style={{ color: "#B9C6E1", fontSize: 11, fontWeight: "800", letterSpacing: 1 }}>NUMÉRO DE TÉLÉPHONE</Text><View style={{ backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 16, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", marginTop: 8, borderWidth: 1, borderColor: registered !== null ? colors.orange : "rgba(255,255,255,0.16)" }}><Text style={{ color: colors.white, fontSize: 17, fontWeight: "800" }}>+235</Text><TextInput value={phone} editable={registered !== true} onChangeText={(value) => { setPhone(value.replace(/\D/g, "").slice(0, 8)); setRegistered(null); }} keyboardType="phone-pad" placeholder="66 00 00 00" placeholderTextColor="#8795B3" style={{ flex: 1, color: colors.white, fontSize: 18, paddingVertical: 16, marginLeft: 9 }} /></View></View>
+    {registered === true ? <><Text style={{ color: "#B9C6E1", textAlign: "center", marginTop: 28, fontSize: 13 }}>Votre code PIN à 4 chiffres</Text><View style={{ flexDirection: "row", justifyContent: "center", gap: 16, marginTop: 17 }}>{[0,1,2,3].map((index) => <View key={index} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: index < pin.length ? colors.orange : "#52627F" }} />)}</View><View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginTop: 24, maxWidth: 270, alignSelf: "center" }}>{digits.map((digit) => <Pressable key={digit} onPress={() => pressDigit(digit)} style={{ width: 82, height: 58, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.white, fontSize: digit === "⌫" ? 25 : 24, fontWeight: "700" }}>{digit}</Text></Pressable>)}</View><View style={{ marginTop: 12 }}><PrimaryButton disabled={pin.length !== 4 || loginPin.isPending} onPress={submitPin}>{loginPin.isPending ? "Connexion…" : "Se connecter"}</PrimaryButton></View><View style={{ marginTop: 10 }}><SecondaryButton icon="finger-print" onPress={() => void biometricLogin()}>Utiliser la biométrie</SecondaryButton></View><Pressable onPress={() => Alert.alert("Réinitialisation du PIN", "Un parcours sécurisé de récupération sera disponible après vérification OTP.")} style={{ alignItems: "center", marginTop: 17 }}><Text style={{ color: "#D5DDF0", fontSize: 13, fontWeight: "700" }}>PIN oublié ?</Text></Pressable></> : <View style={{ marginTop: 26 }}><PrimaryButton disabled={!valid || lookup.isPending || requestOtp.isPending} icon="arrow-forward-outline" onPress={continueFlow}>{lookup.isPending || requestOtp.isPending ? "Vérification…" : "Continuer"}</PrimaryButton><Text style={{ color: "#93A2BF", fontSize: 12, lineHeight: 18, textAlign: "center", marginTop: 14 }}>Un nouveau numéro recevra un code OTP pour créer son compte.</Text></View>}
+    {registered === null && <Pressable onPress={() => router.back()} style={{ alignItems: "center", marginTop: 25 }}><Ionicons name="arrow-back" size={18} color="#B9C6E1" /><Text style={{ color: "#B9C6E1", marginTop: 5 }}>Retour</Text></Pressable>}
+  </ScrollView></ScreenContainer>;
 }

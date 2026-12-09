@@ -24,6 +24,7 @@ import { consumeStepUp, issueStepUp, setUserPin, type StepUpAction } from "./ste
 import { acceptTerms, updateUserProfile } from "./db";
 import { getActiveCardPlan, getUserKycTier, listActiveCardPlans, listAdminCardPlans, setUserKycTier, upsertCardPlan } from "./card-plans";
 import { createPrivateKycSignedUrl, uploadPrivateKycDocument } from "./supabase-storage";
+import { getSupabase } from "./supabase";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -51,6 +52,7 @@ export const appRouter = router({
   system: systemRouter,
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),
+    lookupPhone: publicProcedure.input(z.object({ phone: z.string().min(8).max(20) })).mutation(async ({ input }) => { const phone = input.phone.replace(/[\s().-]/g, "").replace(/^235/, "+235"); if (!/^\+235[6-9]\d{7}$/.test(phone)) throw new TRPCError({ code: "BAD_REQUEST", message: "PHONE_CHAD_INVALID" }); const { data, error } = await getSupabase().from("users").select("id,name").eq("phone", phone).limit(1).maybeSingle(); if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DATABASE_UNAVAILABLE" }); return { registered: Boolean(data), displayName: data?.name?.split(" ")[0] || undefined }; }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(getSessionCookieName(ctx.req), {
