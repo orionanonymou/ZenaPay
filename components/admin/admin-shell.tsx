@@ -8,7 +8,7 @@ import { BrandMark, colors } from "@/components/tchadpay-ui";
 const navigation = [
   { label: "Vue d’ensemble", icon: "grid-outline" as const, href: "/admin", enabled: true },
   { label: "KYC", icon: "shield-checkmark-outline" as const, href: "/admin/kyc", enabled: true },
-  { label: "Utilisateurs", icon: "people-outline" as const, href: "/admin/users", enabled: false },
+  { label: "Utilisateurs", icon: "people-outline" as const, href: "/admin/users", enabled: true },
   { label: "Cartes virtuelles", icon: "card-outline" as const, href: "/admin/cards", enabled: false },
   { label: "Transactions", icon: "swap-horizontal-outline" as const, href: "/admin/transactions", enabled: false },
   { label: "Packs & offres", icon: "pricetags-outline" as const, href: "/admin/packs", enabled: false },

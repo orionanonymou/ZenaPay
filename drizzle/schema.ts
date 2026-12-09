@@ -7,69 +7,37 @@ export const users = mysqlTable("users", {
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  status: mysqlEnum("status", ["active", "blocked"]).default("active").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 
 export const adminCredentials = mysqlTable("admin_credentials", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull().unique(),
-  email: varchar("email", { length: 320 }).notNull().unique(),
-  passwordHash: varchar("passwordHash", { length: 512 }).notNull(),
-  totpSecretCiphertext: text("totpSecretCiphertext").notNull(),
-  totpEnabled: int("totpEnabled").default(1).notNull(),
-  failedAttempts: int("failedAttempts").default(0).notNull(),
-  lockedUntil: timestamp("lockedUntil"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull().unique(), email: varchar("email", { length: 320 }).notNull().unique(), passwordHash: varchar("passwordHash", { length: 512 }).notNull(), totpSecretCiphertext: text("totpSecretCiphertext").notNull(), totpEnabled: int("totpEnabled").default(1).notNull(), failedAttempts: int("failedAttempts").default(0).notNull(), lockedUntil: timestamp("lockedUntil"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 }, (table) => ({ emailIdx: index("admin_credentials_email_idx").on(table.email) }));
 
 export const adminSessions = mysqlTable("admin_sessions", {
-  id: int("id").autoincrement().primaryKey(),
-  tokenHash: varchar("tokenHash", { length: 128 }).notNull().unique(),
-  userId: int("userId").notNull(),
-  kind: mysqlEnum("kind", ["challenge", "active"]).notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  lastSeenAt: timestamp("lastSeenAt"),
-  revokedAt: timestamp("revokedAt"),
+  id: int("id").autoincrement().primaryKey(), tokenHash: varchar("tokenHash", { length: 128 }).notNull().unique(), userId: int("userId").notNull(), kind: mysqlEnum("kind", ["challenge", "active"]).notNull(), expiresAt: timestamp("expiresAt").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull(), lastSeenAt: timestamp("lastSeenAt"), revokedAt: timestamp("revokedAt"),
 }, (table) => ({ userKindIdx: index("admin_sessions_user_kind_idx").on(table.userId, table.kind), expiryIdx: index("admin_sessions_expiry_idx").on(table.expiresAt) }));
 
+export const adminAuditLogs = mysqlTable("admin_audit_logs", {
+  id: int("id").autoincrement().primaryKey(), adminUserId: int("adminUserId").notNull(), action: varchar("action", { length: 80 }).notNull(), resourceType: varchar("resourceType", { length: 50 }).notNull(), resourceId: varchar("resourceId", { length: 80 }), reason: text("reason"), createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, (table) => ({ createdIdx: index("admin_audit_logs_created_idx").on(table.createdAt), resourceIdx: index("admin_audit_logs_resource_idx").on(table.resourceType, table.resourceId) }));
+
 export const kycSubmissions = mysqlTable("kyc_submissions", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
-  documentType: mysqlEnum("documentType", ["cni", "passport", "driving_license"]).notNull(),
-  idDocumentKey: varchar("idDocumentKey", { length: 512 }).notNull(),
-  selfieKey: varchar("selfieKey", { length: 512 }).notNull(),
-  idDocumentSha256: varchar("idDocumentSha256", { length: 64 }),
-  selfieSha256: varchar("selfieSha256", { length: 64 }),
-  rejectionReason: text("rejectionReason"),
-  submittedAt: timestamp("submittedAt").defaultNow().notNull(),
-  reviewedAt: timestamp("reviewedAt"),
-  reviewedBy: int("reviewedBy"),
-  expiresAt: timestamp("expiresAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-}, (table) => ({
-  userSubmittedIdx: index("kyc_submissions_user_submitted_idx").on(table.userId, table.submittedAt),
-  statusSubmittedIdx: index("kyc_submissions_status_submitted_idx").on(table.status, table.submittedAt),
-}));
+  id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull(), status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(), documentType: mysqlEnum("documentType", ["cni", "passport", "driving_license"]).notNull(), idDocumentKey: varchar("idDocumentKey", { length: 512 }).notNull(), selfieKey: varchar("selfieKey", { length: 512 }).notNull(), idDocumentSha256: varchar("idDocumentSha256", { length: 64 }), selfieSha256: varchar("selfieSha256", { length: 64 }), rejectionReason: text("rejectionReason"), submittedAt: timestamp("submittedAt").defaultNow().notNull(), reviewedAt: timestamp("reviewedAt"), reviewedBy: int("reviewedBy"), expiresAt: timestamp("expiresAt"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (table) => ({ userSubmittedIdx: index("kyc_submissions_user_submitted_idx").on(table.userId, table.submittedAt), statusSubmittedIdx: index("kyc_submissions_status_submitted_idx").on(table.status, table.submittedAt) }));
 
 export const kycAuditLogs = mysqlTable("kyc_audit_logs", {
-  id: int("id").autoincrement().primaryKey(),
-  submissionId: int("submissionId").notNull(),
-  adminUserId: int("adminUserId").notNull(),
-  action: mysqlEnum("action", ["submitted", "approved", "rejected", "viewed", "viewed_document", "download_denied", "retention_deleted"]).notNull(),
-  reason: text("reason"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  id: int("id").autoincrement().primaryKey(), submissionId: int("submissionId").notNull(), adminUserId: int("adminUserId").notNull(), action: mysqlEnum("action", ["submitted", "approved", "rejected", "viewed", "viewed_document", "download_denied", "retention_deleted"]).notNull(), reason: text("reason"), createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
-export type User = typeof users.$inferSelect;
+export type User = Omit<typeof users.$inferSelect, "status"> & { status?: "active" | "blocked" | null };
 export type InsertUser = typeof users.$inferInsert;
 export type AdminCredential = typeof adminCredentials.$inferSelect;
 export type AdminSession = typeof adminSessions.$inferSelect;
+export type AdminAuditLog = typeof adminAuditLogs.$inferSelect;
 export type KycSubmission = typeof kycSubmissions.$inferSelect;
 export type InsertKycSubmission = typeof kycSubmissions.$inferInsert;
 export type KycAuditLog = typeof kycAuditLogs.$inferSelect;

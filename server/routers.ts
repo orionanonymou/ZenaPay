@@ -14,6 +14,7 @@ import { notifyKycStatus } from "./kyc-notifications";
 import { sanitizeAndScanKycImage } from "./kyc-security";
 import { beginAdminLogin, revokeAdminSession, verifyAdminChallenge } from "./admin-auth";
 import { getAdminDashboardActivity, getAdminDashboardSummary } from "./admin-dashboard";
+import { getAdminUserDetail, listAdminUsers } from "./admin-users";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -79,6 +80,13 @@ export const appRouter = router({
   adminDashboard: router({
     summary: adminProcedure.query(() => getAdminDashboardSummary()),
     activity: adminProcedure.query(() => getAdminDashboardActivity()),
+  }),
+
+  adminUsers: router({
+    list: adminProcedure.input(z.object({ search: z.string().max(120).optional(), status: z.enum(["active", "blocked"]).optional(), role: z.enum(["user", "admin"]).optional(), cursor: z.string().max(100).optional(), limit: z.number().int().min(1).max(50).default(20) })).query(async ({ input }) => {
+      try { return await listAdminUsers(input); } catch (error) { if (error instanceof Error && error.message === "USER_CURSOR_INVALID") throw new TRPCError({ code: "BAD_REQUEST", message: "Curseur utilisateur invalide" }); throw error; }
+    }),
+    detail: adminProcedure.input(z.object({ userId: z.number().int().positive() })).query(({ ctx, input }) => getAdminUserDetail(input.userId, ctx.user.id)),
   }),
 
   // Prototype contracts: replace fixture resolvers with provider/database adapters in production.
