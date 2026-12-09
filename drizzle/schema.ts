@@ -1,8 +1,26 @@
 import { index, int, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
-  id: int("id").autoincrement().primaryKey(), openId: varchar("openId", { length: 64 }).notNull().unique(), name: text("name"), email: varchar("email", { length: 320 }), loginMethod: varchar("loginMethod", { length: 64 }), role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(), status: mysqlEnum("status", ["active", "blocked"]).default("active").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(), lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+  id: int("id").autoincrement().primaryKey(), openId: varchar("openId", { length: 64 }).notNull().unique(), phone: varchar("phone", { length: 16 }).unique(), name: text("name"), email: varchar("email", { length: 320 }), loginMethod: varchar("loginMethod", { length: 64 }), role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(), status: mysqlEnum("status", ["active", "blocked"]).default("active").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(), lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
+
+export const otpChallenges = mysqlTable("otp_challenges", {
+  id: int("id").autoincrement().primaryKey(),
+  phone: varchar("phone", { length: 16 }).notNull(),
+  codeHmac: varchar("codeHmac", { length: 64 }).notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  attemptsCount: int("attemptsCount").default(0).notNull(),
+  status: mysqlEnum("status", ["active", "verified", "expired", "locked"]).default("active").notNull(),
+  requestIp: varchar("requestIp", { length: 64 }),
+  deviceId: varchar("deviceId", { length: 128 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  verifiedAt: timestamp("verifiedAt"),
+}, (table) => ({
+  phoneCreatedIdx: index("otp_challenges_phone_created_idx").on(table.phone, table.createdAt),
+  ipCreatedIdx: index("otp_challenges_ip_created_idx").on(table.requestIp, table.createdAt),
+  deviceCreatedIdx: index("otp_challenges_device_created_idx").on(table.deviceId, table.createdAt),
+  statusExpiryIdx: index("otp_challenges_status_expiry_idx").on(table.status, table.expiresAt),
+}));
 
 export const adminCredentials = mysqlTable("admin_credentials", {
   id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull().unique(), email: varchar("email", { length: 320 }).notNull().unique(), passwordHash: varchar("passwordHash", { length: 512 }).notNull(), totpSecretCiphertext: text("totpSecretCiphertext").notNull(), totpEnabled: int("totpEnabled").default(1).notNull(), failedAttempts: int("failedAttempts").default(0).notNull(), lockedUntil: timestamp("lockedUntil"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -72,8 +90,10 @@ export const kycAuditLogs = mysqlTable("kyc_audit_logs", {
   id: int("id").autoincrement().primaryKey(), submissionId: int("submissionId").notNull(), adminUserId: int("adminUserId").notNull(), action: mysqlEnum("action", ["submitted", "approved", "rejected", "viewed", "viewed_document", "download_denied", "retention_deleted"]).notNull(), reason: text("reason"), createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
-export type User = Omit<typeof users.$inferSelect, "status"> & { status?: "active" | "blocked" | null };
+export type User = Omit<typeof users.$inferSelect, "status" | "phone"> & { status?: "active" | "blocked" | null; phone?: string | null };
 export type InsertUser = typeof users.$inferInsert;
+export type OtpChallenge = typeof otpChallenges.$inferSelect;
+export type InsertOtpChallenge = typeof otpChallenges.$inferInsert;
 export type AdminCredential = typeof adminCredentials.$inferSelect;
 export type AdminSession = typeof adminSessions.$inferSelect;
 export type AdminAuditLog = typeof adminAuditLogs.$inferSelect;

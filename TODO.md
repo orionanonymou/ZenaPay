@@ -28,7 +28,7 @@
 
 ## Architecture à poursuivre
 
-- [ ] Remplacer l’authentification locale de démonstration par OTP SMS et acceptation des CGU persistée.
+- [x] Remplacer l’authentification locale de démonstration par un flux OTP serveur ; l’acceptation des CGU persistée reste à faire.
 - [ ] Brancher les adapters Mobile Money, webhooks idempotents et provider de cartes virtuelles.
 - [ ] Étendre `drizzle/schema.ts` avec les modèles métier et ajouter les procédures tRPC correspondantes.
 - [ ] Ajouter le stockage sécurisé du PIN, biométrie, chiffrement des secrets et monitoring serveur.
@@ -44,7 +44,7 @@
 
 ## À fournir pour la mise en production
 
-- [ ] Configurer le provider OTP SMS et remplacer la vérification simulée par un challenge serveur limité dans le temps.
+- [ ] Configurer `OTP_HMAC_SECRET`, `OTP_SMS_URL` et `OTP_SMS_API_KEY` dans les secrets serveur, puis valider l’envoi réel OTP avec un provider SMS couvrant le Tchad.
 - [ ] Configurer les comptes marchands Airtel Money/Moov Money et le webhook signé idempotent.
 - [ ] Configurer le provider de cartes virtuelles, le chiffrement/tokenisation PAN-CVV et le contrôle PIN/biométrie.
 - [ ] Remplacer les fixtures tRPC restantes par repositories Drizzle et migrer les tables métier.
@@ -98,5 +98,14 @@
 - [ ] Étendre l’audit immuable des événements critiques : OTP, rate-limit, création/gel de carte, recharge et changement KYC, avec IP/device masqués et statut.
 - [ ] Documenter les secrets exclusivement côté serveur (`.env`/gestionnaire de secrets), sans clé provider dans le client mobile.
 - [ ] Produire une checklist de déploiement et des tests de sécurité/rate limiting avant production.
+
+## OTP serveur — livré
+
+- [x] Les numéros sont normalisés vers `+235XXXXXXXX` et les formats hors Tchad sont rejetés.
+- [x] Les codes OTP sont aléatoires sur 6 chiffres et seul leur HMAC-SHA256 est stocké en base.
+- [x] Les challenges expirent après 5 minutes, sont à usage unique et sont verrouillés après 3 tentatives invalides.
+- [x] Le rate limiting serveur applique 3 demandes par heure, 5 par 24 heures, un cooldown d’une minute et un plafond par IP.
+- [x] Après vérification, un utilisateur OTP est créé ou mis à jour et reçoit le cookie de session HttpOnly existant.
+- [x] Aucun OTP n’est renvoyé dans la réponse HTTP ni écrit dans les logs.
 
 > La pièce jointe mentionne ZenaPay, Supabase et des Edge Functions. Pour TchadPay, ces points sont conservés comme exigences de sécurité, mais leur implémentation cible reste le backend Express/tRPC/Drizzle existant ; aucune migration Supabase n’est introduite.

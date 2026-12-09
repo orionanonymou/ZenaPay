@@ -16,6 +16,7 @@ import { beginAdminLogin, revokeAdminSession, verifyAdminChallenge } from "./adm
 import { getAdminDashboardActivity, getAdminDashboardSummary } from "./admin-dashboard";
 import { getAdminUserDetail, listAdminUsers } from "./admin-users";
 import { getAdminCardDetail, listAdminCards } from "./admin-cards";
+import { requestOtp, verifyOtp } from "./otp";
 import { getDb } from "./db";
 import { getCardTransactionByIdempotency, getUserVirtualCardByProviderId, getVirtualCardByCreationRequest, insertCardTransaction, insertVirtualCard, listUserCardTransactions, listUserVirtualCards } from "./virtual-card-db";
 
@@ -54,6 +55,23 @@ export const appRouter = router({
       return {
         success: true,
       } as const;
+    }),
+  }),
+  otp: router({
+    request: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), deviceId: z.string().max(128).optional() })).mutation(async ({ ctx, input }) => {
+      if (input.deviceId) ctx.req.headers["x-device-id"] = input.deviceId;
+      try { return await requestOtp(input.phone, ctx.req); } catch (error) {
+        const message = error instanceof Error ? error.message : "OTP_REQUEST_FAILED";
+        const code = message === "OTP_RATE_LIMITED" || message === "OTP_COOLDOWN" ? "TOO_MANY_REQUESTS" : message === "PHONE_CHAD_INVALID" ? "BAD_REQUEST" : message === "OTP_DELIVERY_NOT_CONFIGURED" ? "PRECONDITION_FAILED" : "INTERNAL_SERVER_ERROR";
+        throw new TRPCError({ code, message });
+      }
+    }),
+    verify: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), code: z.string().regex(/^\d{6}$/) })).mutation(async ({ ctx, input }) => {
+      try { return await verifyOtp(input.phone, input.code, ctx.req, ctx.res); } catch (error) {
+        const message = error instanceof Error ? error.message : "OTP_VERIFY_FAILED";
+        const code = message === "OTP_INVALID" || message === "OTP_EXPIRED" || message === "OTP_LOCKED" ? "UNAUTHORIZED" : message === "PHONE_CHAD_INVALID" ? "BAD_REQUEST" : "INTERNAL_SERVER_ERROR";
+        throw new TRPCError({ code, message });
+      }
     }),
   }),
   adminAuth: router({
