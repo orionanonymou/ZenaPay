@@ -79,6 +79,13 @@
 - [x] La fiche d’une carte affiche ses recharges persistées via `cards.transactions`.
 - [x] L’écran Activité remplace les fixtures par `cards.transactions`, avec filtres Entrées/Sorties et affichage des statuts.
 
+## Panel Admin — cartes virtuelles — livré
+
+- [x] Liste admin serveur avec recherche, filtres par statut/provider/utilisateur et pagination cursor-based.
+- [x] Détail carte masqué : quatre derniers chiffres, statut, solde, référence provider masquée et historique des recharges.
+- [x] Chaque consultation admin d’une carte est enregistrée dans `admin_audit_logs`.
+- [x] Navigation responsive `/admin/cards` activée dans le sidebar du Panel Admin.
+
 ## Spécification sécurité fournie — à adapter à TchadPay
 
 - [ ] Valider et normaliser strictement les numéros tchadiens `+235XXXXXXXX`, y compris `00235`, avec contrôle des plages opérateurs Airtel Tchad et Moov Africa Tchad.

@@ -15,6 +15,7 @@ import { sanitizeAndScanKycImage } from "./kyc-security";
 import { beginAdminLogin, revokeAdminSession, verifyAdminChallenge } from "./admin-auth";
 import { getAdminDashboardActivity, getAdminDashboardSummary } from "./admin-dashboard";
 import { getAdminUserDetail, listAdminUsers } from "./admin-users";
+import { getAdminCardDetail, listAdminCards } from "./admin-cards";
 import { getDb } from "./db";
 import { getCardTransactionByIdempotency, getUserVirtualCardByProviderId, getVirtualCardByCreationRequest, insertCardTransaction, insertVirtualCard, listUserCardTransactions, listUserVirtualCards } from "./virtual-card-db";
 
@@ -89,6 +90,12 @@ export const appRouter = router({
       try { return await listAdminUsers(input); } catch (error) { if (error instanceof Error && error.message === "USER_CURSOR_INVALID") throw new TRPCError({ code: "BAD_REQUEST", message: "Curseur utilisateur invalide" }); throw error; }
     }),
     detail: adminProcedure.input(z.object({ userId: z.number().int().positive() })).query(({ ctx, input }) => getAdminUserDetail(input.userId, ctx.user.id)),
+  }),
+  adminCards: router({
+    list: adminProcedure.input(z.object({ search: z.string().max(120).optional(), status: z.enum(["active", "frozen", "suspended", "revoked"]).optional(), provider: z.string().max(80).optional(), userId: z.number().int().positive().optional(), cursor: z.string().max(100).optional(), limit: z.number().int().min(1).max(50).default(20) })).query(async ({ input }) => {
+      try { return await listAdminCards(input); } catch (error) { if (error instanceof Error && error.message === "CARD_CURSOR_INVALID") throw new TRPCError({ code: "BAD_REQUEST", message: "Curseur carte invalide" }); throw error; }
+    }),
+    detail: adminProcedure.input(z.object({ cardId: z.number().int().positive() })).query(({ ctx, input }) => getAdminCardDetail(input.cardId, ctx.user.id)),
   }),
 
   cards: router({
