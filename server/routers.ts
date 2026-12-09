@@ -18,6 +18,8 @@ import { getAdminUserDetail, listAdminUsers } from "./admin-users";
 import { getAdminCardDetail, listAdminCards } from "./admin-cards";
 import { requestOtp, verifyOtp } from "./otp";
 import { getCardTransactionByIdempotency, getUserVirtualCardByProviderId, getVirtualCardByCreationRequest, insertCardTransaction, insertVirtualCard, listUserCardTransactions, listUserVirtualCards } from "./virtual-card-db";
+import { assertTopUpRiskLimits } from "./card-risk";
+import { recordSecurityAudit } from "./security-audit";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -144,7 +146,7 @@ export const appRouter = router({
         throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_UNAVAILABLE" });
       }
       if (!/^\d{4}$/.test(providerCard.last4)) throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_RESPONSE_INVALID" });
-      return insertVirtualCard({
+      const createdCard = await insertVirtualCard({
         userId: ctx.user.id,
         creationRequestId: idempotencyKey,
         provider: "demo",
@@ -155,6 +157,8 @@ export const appRouter = router({
         balanceXaf: 0,
         currency: "XAF",
       });
+      await recordSecurityAudit({ eventType: "card.created", userId: ctx.user.id, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { virtualCardId: createdCard.id, provider: "demo", product: input.type } });
+      return createdCard;
     }),
     topUp: protectedProcedure.input(z.object({ providerCardId: z.string().trim().min(1).max(255), amountXaf: z.number().int().min(1000).max(5_000_000), operator: z.enum(["Airtel Money", "Moov Money"]), idempotencyKey: z.string().trim().min(8).max(100).optional() })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
@@ -165,6 +169,14 @@ export const appRouter = router({
       const idempotencyKey = input.idempotencyKey ?? `tchadpay-topup-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       const existing = await getCardTransactionByIdempotency(ctx.user.id, idempotencyKey);
       if (existing) return existing;
+      try {
+        await assertTopUpRiskLimits({ userId: ctx.user.id, virtualCardId: card.id, amountXaf: input.amountXaf, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "CARD_RISK_BLOCKED";
+        if (message === "CARD_DAILY_LIMIT_REACHED" || message === "CARD_MONTHLY_LIMIT_REACHED") throw new TRPCError({ code: "FORBIDDEN", message });
+        if (message === "CARD_TESTING_BLOCKED") throw new TRPCError({ code: "TOO_MANY_REQUESTS", message });
+        throw error;
+      }
       const feeXaf = Math.round(input.amountXaf * 0.03);
       let providerTransaction;
       try {
@@ -173,7 +185,7 @@ export const appRouter = router({
         throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_UNAVAILABLE" });
       }
       if (!providerTransaction.providerTransactionId) throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_RESPONSE_INVALID" });
-      return insertCardTransaction({
+      const transaction = await insertCardTransaction({
         userId: ctx.user.id,
         virtualCardId: card.id,
         type: "topup",
@@ -186,6 +198,8 @@ export const appRouter = router({
         status: providerTransaction.status,
         completedAt: providerTransaction.status === "success" ? new Date() : null,
       });
+      await recordSecurityAudit({ eventType: "card.topup.created", userId: ctx.user.id, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: transaction.status, metadata: { virtualCardId: card.id, transactionId: transaction.id, amountXaf: input.amountXaf, operator: input.operator } });
+      return transaction;
     }),
   }),
   wallet: router({
@@ -229,7 +243,7 @@ export const appRouter = router({
     adminAudit: adminProcedure.input(z.object({ submissionId: z.number().int().positive() })).query(({ input }) => listKycAudit(input.submissionId)),
     adminPending: adminProcedure.query(() => listPendingKyc()),
     adminDocumentUrl: adminProcedure.input(z.object({ submissionId: z.number().int().positive(), kind: z.enum(["id", "selfie"]) })).query(async ({ ctx, input }) => { const submission = await getKycSubmission(input.submissionId); if (!submission) throw new TRPCError({ code: "NOT_FOUND", message: "KYC_NOT_FOUND" }); await addKycViewAudit(input.submissionId, ctx.user.id); const key = input.kind === "id" ? submission.idDocumentKey : submission.selfieKey; return { url: await storageGetSignedUrl(key, { expiresInSeconds: 60 }) }; }),
-    adminReview: adminProcedure.input(z.object({ submissionId: z.number().int(), status: z.enum(["approved", "rejected"]), reason: z.string().optional() })).mutation(async ({ ctx, input }) => { if (input.status === "rejected" && (!input.reason || input.reason.trim().length < 5)) throw new TRPCError({ code: "BAD_REQUEST", message: "Motif de rejet obligatoire" }); const userId = await reviewKyc({ ...input, adminUserId: ctx.user.id }); if (!userId) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); const notification = await notifyKycStatus({ userId, status: input.status, reason: input.reason }); return { ok: true, notification }; }),
+    adminReview: adminProcedure.input(z.object({ submissionId: z.number().int(), status: z.enum(["approved", "rejected"]), reason: z.string().optional() })).mutation(async ({ ctx, input }) => { if (input.status === "rejected" && (!input.reason || input.reason.trim().length < 5)) throw new TRPCError({ code: "BAD_REQUEST", message: "Motif de rejet obligatoire" }); const userId = await reviewKyc({ ...input, adminUserId: ctx.user.id }); if (!userId) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); await recordSecurityAudit({ eventType: `kyc.${input.status}`, userId, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { submissionId: input.submissionId, adminUserId: ctx.user.id } }); const notification = await notifyKycStatus({ userId, status: input.status, reason: input.reason }); return { ok: true, notification }; }),
   }),
 
   // TODO: add feature routers here, e.g.

@@ -97,8 +97,8 @@
 - [x] Étendre les contrôles d’accès serveur/Supabase afin que les utilisateurs ne puissent jamais modifier directement le statut KYC, le solde ou le statut d’une carte.
 - [x] Implémenter OTP à code aléatoire, HMAC serveur, expiration courte, maximum de tentatives et invalidation après usage ; ne jamais journaliser l’OTP en clair.
 - [ ] Ajouter le step-up PIN/biométrie ou OTP transactionnel avant création de carte, recharge et révélation PAN/CVV.
-- [ ] Définir les plafonds par transaction, journaliers et mensuels et détecter les anomalies de type card testing.
-- [ ] Étendre l’audit immuable aux créations/gels de carte, recharges et changements KYC ; les demandes OTP, échecs OTP, expirations, verrouillages, cooldowns et rate limits sont maintenant journalisés.
+- [x] Définir un plafond par recharge, journalier et mensuel, et bloquer les séquences de recharges échouées caractéristiques du card testing ; les plafonds métier du provider réel restent à aligner.
+- [ ] Étendre l’audit immuable aux gels de carte et aux événements provider ; les créations, recharges et changements KYC sont maintenant journalisés, ainsi que les événements OTP et rate limits.
 - [ ] Documenter les secrets exclusivement côté serveur (`.env`/gestionnaire de secrets), sans clé provider dans le client mobile.
 - [ ] Produire une checklist de déploiement et des tests de sécurité/rate limiting avant production.
 
