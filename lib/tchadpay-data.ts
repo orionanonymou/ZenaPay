@@ -4,6 +4,7 @@ export type TransactionType = "topup" | "card_creation" | "subscription";
 
 export type VirtualCard = {
   id: string;
+  providerCardId?: string;
   type: CardType;
   last4: string;
   balance: number;

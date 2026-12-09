@@ -72,6 +72,13 @@
 - [x] Le guard KYC et la vérification du statut actif de la carte sont appliqués avant toute recharge.
 - [x] Le dashboard admin expose désormais les compteurs persistants de cartes et transactions.
 
+## Connexion mobile aux données persistantes — livré
+
+- [x] L’écran mobile Cartes charge les cartes depuis `cards.list` et utilise `cards.create` pour la création persistante.
+- [x] Le parcours Recharge utilise `cards.topUp` avec clé d’idempotence et affiche l’état provider en attente.
+- [x] La fiche d’une carte affiche ses recharges persistées via `cards.transactions`.
+- [x] L’écran Activité remplace les fixtures par `cards.transactions`, avec filtres Entrées/Sorties et affichage des statuts.
+
 ## Spécification sécurité fournie — à adapter à TchadPay
 
 - [ ] Valider et normaliser strictement les numéros tchadiens `+235XXXXXXXX`, y compris `00235`, avec contrôle des plages opérateurs Airtel Tchad et Moov Africa Tchad.
