@@ -36,6 +36,13 @@
       "when": 1796819874457,
       "tag": "0004_admin_users",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1796820094755,
+      "tag": "0005_virtual_cards",
+      "breakpoints": true
     }
   ]
 }

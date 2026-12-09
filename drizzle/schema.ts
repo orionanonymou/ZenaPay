@@ -1,16 +1,7 @@
-import { index, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { index, int, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
-  id: int("id").autoincrement().primaryKey(),
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
-  name: text("name"),
-  email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
-  status: mysqlEnum("status", ["active", "blocked"]).default("active").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+  id: int("id").autoincrement().primaryKey(), openId: varchar("openId", { length: 64 }).notNull().unique(), name: text("name"), email: varchar("email", { length: 320 }), loginMethod: varchar("loginMethod", { length: 64 }), role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(), status: mysqlEnum("status", ["active", "blocked"]).default("active").notNull(), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(), lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 
 export const adminCredentials = mysqlTable("admin_credentials", {
@@ -25,6 +16,28 @@ export const adminAuditLogs = mysqlTable("admin_audit_logs", {
   id: int("id").autoincrement().primaryKey(), adminUserId: int("adminUserId").notNull(), action: varchar("action", { length: 80 }).notNull(), resourceType: varchar("resourceType", { length: 50 }).notNull(), resourceId: varchar("resourceId", { length: 80 }), reason: text("reason"), createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, (table) => ({ createdIdx: index("admin_audit_logs_created_idx").on(table.createdAt), resourceIdx: index("admin_audit_logs_resource_idx").on(table.resourceType, table.resourceId) }));
 
+export const virtualCards = mysqlTable("virtual_cards", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  provider: varchar("provider", { length: 80 }).notNull(),
+  providerCardId: varchar("providerCardId", { length: 255 }).notNull(),
+  product: mysqlEnum("product", ["Standard", "Express"]).notNull(),
+  status: mysqlEnum("status", ["active", "frozen", "suspended", "revoked"]).default("active").notNull(),
+  last4: varchar("last4", { length: 4 }).notNull(),
+  expiryMonth: int("expiryMonth"),
+  expiryYear: int("expiryYear"),
+  balanceXaf: int("balanceXaf").default(0).notNull(),
+  currency: varchar("currency", { length: 3 }).default("XAF").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  frozenAt: timestamp("frozenAt"),
+  revokedAt: timestamp("revokedAt"),
+}, (table) => ({
+  providerCardUnique: uniqueIndex("virtual_cards_provider_card_unique").on(table.provider, table.providerCardId),
+  userStatusIdx: index("virtual_cards_user_status_idx").on(table.userId, table.status),
+  providerStatusIdx: index("virtual_cards_provider_status_idx").on(table.provider, table.status),
+}));
+
 export const kycSubmissions = mysqlTable("kyc_submissions", {
   id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull(), status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(), documentType: mysqlEnum("documentType", ["cni", "passport", "driving_license"]).notNull(), idDocumentKey: varchar("idDocumentKey", { length: 512 }).notNull(), selfieKey: varchar("selfieKey", { length: 512 }).notNull(), idDocumentSha256: varchar("idDocumentSha256", { length: 64 }), selfieSha256: varchar("selfieSha256", { length: 64 }), rejectionReason: text("rejectionReason"), submittedAt: timestamp("submittedAt").defaultNow().notNull(), reviewedAt: timestamp("reviewedAt"), reviewedBy: int("reviewedBy"), expiresAt: timestamp("expiresAt"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 }, (table) => ({ userSubmittedIdx: index("kyc_submissions_user_submitted_idx").on(table.userId, table.submittedAt), statusSubmittedIdx: index("kyc_submissions_status_submitted_idx").on(table.status, table.submittedAt) }));
@@ -38,6 +51,8 @@ export type InsertUser = typeof users.$inferInsert;
 export type AdminCredential = typeof adminCredentials.$inferSelect;
 export type AdminSession = typeof adminSessions.$inferSelect;
 export type AdminAuditLog = typeof adminAuditLogs.$inferSelect;
+export type VirtualCard = typeof virtualCards.$inferSelect;
+export type InsertVirtualCard = typeof virtualCards.$inferInsert;
 export type KycSubmission = typeof kycSubmissions.$inferSelect;
 export type InsertKycSubmission = typeof kycSubmissions.$inferInsert;
 export type KycAuditLog = typeof kycAuditLogs.$inferSelect;
