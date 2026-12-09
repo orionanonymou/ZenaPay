@@ -5,7 +5,7 @@ import {
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
-import { DEMO_CARD, DEMO_TRANSACTIONS, FAQS, PACKS, TUTORIALS } from "../lib/tchadpay-data";
+import { DEMO_TRANSACTIONS, FAQS, PACKS, TUTORIALS } from "../lib/tchadpay-data";
 import { TRPCError } from "@trpc/server";
 import { createKycSubmission, getAdminKycDetail, getKycSubmission, getLatestKyc, listAdminKyc, listKycAudit, listPendingKyc, reviewKyc, addKycViewAudit } from "./kyc-db";
 import { storageGetSignedUrl, storagePut } from "./storage";
@@ -16,7 +16,7 @@ import { beginAdminLogin, revokeAdminSession, verifyAdminChallenge } from "./adm
 import { getAdminDashboardActivity, getAdminDashboardSummary } from "./admin-dashboard";
 import { getAdminUserDetail, listAdminUsers } from "./admin-users";
 import { getDb } from "./db";
-import { getVirtualCardByCreationRequest, insertVirtualCard, listUserVirtualCards } from "./virtual-card-db";
+import { getCardTransactionByIdempotency, getUserVirtualCardByProviderId, getVirtualCardByCreationRequest, insertCardTransaction, insertVirtualCard, listUserCardTransactions, listUserVirtualCards } from "./virtual-card-db";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -91,9 +91,8 @@ export const appRouter = router({
     detail: adminProcedure.input(z.object({ userId: z.number().int().positive() })).query(({ ctx, input }) => getAdminUserDetail(input.userId, ctx.user.id)),
   }),
 
-  // Prototype contracts: replace fixture resolvers with provider/database adapters in production.
   cards: router({
-    list: publicProcedure.query(() => [DEMO_CARD]),
+    list: protectedProcedure.query(({ ctx }) => listUserVirtualCards(ctx.user.id)),
     creationQuote: publicProcedure.input(z.object({ type: z.enum(["Standard", "Express"]) })).query(({ input }) => ({
       type: input.type,
       fee: input.type === "Standard" ? 1200 : 800,
@@ -106,6 +105,7 @@ export const appRouter = router({
       sensitiveDataAvailable: true,
     })),
     my: protectedProcedure.query(({ ctx }) => listUserVirtualCards(ctx.user.id)),
+    transactions: protectedProcedure.input(z.object({ virtualCardId: z.number().int().positive().optional() }).optional()).query(({ ctx, input }) => listUserCardTransactions(ctx.user.id, input?.virtualCardId)),
     create: protectedProcedure.input(z.object({ type: z.enum(["Standard", "Express"]), idempotencyKey: z.string().trim().min(8).max(100).optional() })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
       if (kyc?.status !== "approved") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_APPROVAL_REQUIRED" });
@@ -133,10 +133,37 @@ export const appRouter = router({
         currency: "XAF",
       });
     }),
-    topUp: protectedProcedure.input(z.object({ providerCardId: z.string(), amountXaf: z.number().int().min(1000), operator: z.enum(["Airtel Money", "Moov Money"]) })).mutation(async ({ ctx, input }) => {
+    topUp: protectedProcedure.input(z.object({ providerCardId: z.string().trim().min(1).max(255), amountXaf: z.number().int().min(1000).max(5_000_000), operator: z.enum(["Airtel Money", "Moov Money"]), idempotencyKey: z.string().trim().min(8).max(100).optional() })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
       if (kyc?.status !== "approved") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_APPROVAL_REQUIRED" });
-      return demoCardProvider.topUp({ userId: ctx.user.id, ...input });
+      const card = await getUserVirtualCardByProviderId(ctx.user.id, "demo", input.providerCardId);
+      if (!card) throw new TRPCError({ code: "NOT_FOUND", message: "CARD_NOT_FOUND" });
+      if (card.status !== "active") throw new TRPCError({ code: "CONFLICT", message: "CARD_NOT_ACTIVE" });
+      const idempotencyKey = input.idempotencyKey ?? `tchadpay-topup-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      const existing = await getCardTransactionByIdempotency(ctx.user.id, idempotencyKey);
+      if (existing) return existing;
+      if (!(await getDb())) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+      const feeXaf = Math.round(input.amountXaf * 0.03);
+      let providerTransaction;
+      try {
+        providerTransaction = await demoCardProvider.topUp({ userId: ctx.user.id, providerCardId: input.providerCardId, amountXaf: input.amountXaf, operator: input.operator, idempotencyKey });
+      } catch {
+        throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_UNAVAILABLE" });
+      }
+      if (!providerTransaction.providerTransactionId) throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_RESPONSE_INVALID" });
+      return insertCardTransaction({
+        userId: ctx.user.id,
+        virtualCardId: card.id,
+        type: "topup",
+        idempotencyKey,
+        providerTransactionId: providerTransaction.providerTransactionId,
+        operator: input.operator,
+        amountXaf: input.amountXaf,
+        feeXaf,
+        totalXaf: input.amountXaf + feeXaf,
+        status: providerTransaction.status,
+        completedAt: providerTransaction.status === "success" ? new Date() : null,
+      });
     }),
   }),
   wallet: router({

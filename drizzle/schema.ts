@@ -40,6 +40,30 @@ export const virtualCards = mysqlTable("virtual_cards", {
   providerStatusIdx: index("virtual_cards_provider_status_idx").on(table.provider, table.status),
 }));
 
+export const cardTransactions = mysqlTable("card_transactions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  virtualCardId: int("virtualCardId").notNull(),
+  type: mysqlEnum("type", ["topup"]).notNull(),
+  idempotencyKey: varchar("idempotencyKey", { length: 100 }).notNull(),
+  providerTransactionId: varchar("providerTransactionId", { length: 255 }),
+  operator: mysqlEnum("operator", ["Airtel Money", "Moov Money"]).notNull(),
+  amountXaf: int("amountXaf").notNull(),
+  feeXaf: int("feeXaf").default(0).notNull(),
+  totalXaf: int("totalXaf").notNull(),
+  status: mysqlEnum("status", ["pending", "success", "failed"]).default("pending").notNull(),
+  failureCode: varchar("failureCode", { length: 80 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  completedAt: timestamp("completedAt"),
+}, (table) => ({
+  userIdempotencyUnique: uniqueIndex("card_transactions_user_idempotency_unique").on(table.userId, table.idempotencyKey),
+  providerTransactionUnique: uniqueIndex("card_transactions_provider_transaction_unique").on(table.providerTransactionId),
+  userCreatedIdx: index("card_transactions_user_created_idx").on(table.userId, table.createdAt),
+  cardCreatedIdx: index("card_transactions_card_created_idx").on(table.virtualCardId, table.createdAt),
+  statusCreatedIdx: index("card_transactions_status_created_idx").on(table.status, table.createdAt),
+}));
+
 export const kycSubmissions = mysqlTable("kyc_submissions", {
   id: int("id").autoincrement().primaryKey(), userId: int("userId").notNull(), status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(), documentType: mysqlEnum("documentType", ["cni", "passport", "driving_license"]).notNull(), idDocumentKey: varchar("idDocumentKey", { length: 512 }).notNull(), selfieKey: varchar("selfieKey", { length: 512 }).notNull(), idDocumentSha256: varchar("idDocumentSha256", { length: 64 }), selfieSha256: varchar("selfieSha256", { length: 64 }), rejectionReason: text("rejectionReason"), submittedAt: timestamp("submittedAt").defaultNow().notNull(), reviewedAt: timestamp("reviewedAt"), reviewedBy: int("reviewedBy"), expiresAt: timestamp("expiresAt"), createdAt: timestamp("createdAt").defaultNow().notNull(), updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 }, (table) => ({ userSubmittedIdx: index("kyc_submissions_user_submitted_idx").on(table.userId, table.submittedAt), statusSubmittedIdx: index("kyc_submissions_status_submitted_idx").on(table.status, table.submittedAt) }));
@@ -55,6 +79,8 @@ export type AdminSession = typeof adminSessions.$inferSelect;
 export type AdminAuditLog = typeof adminAuditLogs.$inferSelect;
 export type VirtualCard = typeof virtualCards.$inferSelect;
 export type InsertVirtualCard = typeof virtualCards.$inferInsert;
+export type CardTransaction = typeof cardTransactions.$inferSelect;
+export type InsertCardTransaction = typeof cardTransactions.$inferInsert;
 export type KycSubmission = typeof kycSubmissions.$inferSelect;
 export type InsertKycSubmission = typeof kycSubmissions.$inferInsert;
 export type KycAuditLog = typeof kycAuditLogs.$inferSelect;

@@ -37,7 +37,7 @@
 
 - [x] Onboarding en 3 slides avec accès à la connexion et mode démo.
 - [x] Connexion par numéro tchadien, vérification OTP simulée, complétion du profil et acceptation des CGU.
-- [x] Packs et offres : liste, détail, choix Airtel/Moov, récapitulatif et confirmation d’achat simulée.
+- [x] Packs et offres : liste, détail, choix Airtel/Moov, récapitulatif et confirmation d’achat simulés.
 - [x] Centre d’aide : FAQ dépliable, contact WhatsApp simulé et formulaire de signalement.
 - [x] Écrans techniques : maintenance, hors connexion, erreur de paiement, carte expirée et force update.
 - [x] Contrats tRPC de démonstration pour cartes, devis de recharge, transactions, packs, tutoriels et support.
@@ -47,9 +47,8 @@
 - [ ] Configurer le provider OTP SMS et remplacer la vérification simulée par un challenge serveur limité dans le temps.
 - [ ] Configurer les comptes marchands Airtel Money/Moov Money et le webhook signé idempotent.
 - [ ] Configurer le provider de cartes virtuelles, le chiffrement/tokenisation PAN-CVV et le contrôle PIN/biométrie.
-- [ ] Remplacer les fixtures tRPC par repositories Drizzle et migrer les tables métier.
+- [ ] Remplacer les fixtures tRPC restantes par repositories Drizzle et migrer les tables métier.
 - [ ] Activer Firebase Cloud Messaging, le numéro WhatsApp officiel et le monitoring des paiements.
-
 
 ## KYC Standard — livré dans le prototype
 
@@ -64,3 +63,26 @@
 - [ ] Remplacer l’adaptateur de démonstration de notifications par FCM/APNs et WhatsApp Business ; le contrat `server/kyc-notifications.ts` est en place.
 - [ ] Désactiver le fallback AsyncStorage de preview sans session dans la version distribuée.
 - [ ] Ajouter la liste admin persistée avec filtres par statut, pagination et historique complet des audits.
+
+## Cartes et recharges persistantes — livré
+
+- [x] `cards.list` et `cards.my` lisent les cartes persistées depuis `virtual_cards`.
+- [x] Les recharges sont persistées dans `card_transactions` avec montant, frais, opérateur, statut et identifiant provider.
+- [x] La création et la recharge transmettent une clé d’idempotence au provider et dédupliquent les requêtes répétées côté base.
+- [x] Le guard KYC et la vérification du statut actif de la carte sont appliqués avant toute recharge.
+- [x] Le dashboard admin expose désormais les compteurs persistants de cartes et transactions.
+
+## Spécification sécurité fournie — à adapter à TchadPay
+
+- [ ] Valider et normaliser strictement les numéros tchadiens `+235XXXXXXXX`, y compris `00235`, avec contrôle des plages opérateurs Airtel Tchad et Moov Africa Tchad.
+- [ ] Ajouter un rate limiting backend pour OTP par téléphone, adresse IP et `device_id`, avec cooldown progressif et protection contre le SMS pumping.
+- [ ] Évaluer l’attestation Play Integrity / App Attest avant l’envoi d’OTP dans la version production.
+- [ ] Étendre les contrôles d’accès Drizzle/tRPC afin que les utilisateurs ne puissent jamais modifier directement le statut KYC, le solde ou le statut d’une carte.
+- [ ] Implémenter OTP à code aléatoire, HMAC serveur, expiration courte, maximum de tentatives et invalidation après usage ; ne jamais journaliser l’OTP en clair.
+- [ ] Ajouter le step-up PIN/biométrie ou OTP transactionnel avant création de carte, recharge et révélation PAN/CVV.
+- [ ] Définir les plafonds par transaction, journaliers et mensuels et détecter les anomalies de type card testing.
+- [ ] Étendre l’audit immuable des événements critiques : OTP, rate-limit, création/gel de carte, recharge et changement KYC, avec IP/device masqués et statut.
+- [ ] Documenter les secrets exclusivement côté serveur (`.env`/gestionnaire de secrets), sans clé provider dans le client mobile.
+- [ ] Produire une checklist de déploiement et des tests de sécurité/rate limiting avant production.
+
+> La pièce jointe mentionne ZenaPay, Supabase et des Edge Functions. Pour TchadPay, ces points sont conservés comme exigences de sécurité, mais leur implémentation cible reste le backend Express/tRPC/Drizzle existant ; aucune migration Supabase n’est introduite.
