@@ -47,6 +47,6 @@ export function useLanguage() {
 }
 
 export const copy = {
-  fr: { home: "Accueil", cards: "Cartes", tutorials: "Tutoriels", history: "Activité", profile: "Profil", language: "Langue", security: "Sécurité", editProfile: "Modifier mon profil", darkMode: "Mode nuit", systemMode: "Suivre le mode de l’appareil" },
-  ar: { home: "الرئيسية", cards: "البطاقات", tutorials: "الدروس", history: "النشاط", profile: "الملف الشخصي", language: "اللغة", security: "الأمان", editProfile: "تعديل ملفي الشخصي", darkMode: "الوضع الليلي", systemMode: "اتباع وضع الجهاز" },
+  fr: { home: "Accueil", cards: "Cartes", tutorials: "Tutoriels", history: "Activité", profile: "Profil", language: "Langue", security: "Sécurité", preferences: "Préférences", profileTitle: "Mon profil", profileSubtitle: "Gérez votre compte ZenaPay", notifications: "Notifications", editProfile: "Modifier mon profil", darkMode: "Mode nuit", systemMode: "Suivre le mode de l’appareil" },
+  ar: { home: "الرئيسية", cards: "البطاقات", tutorials: "الدروس", history: "النشاط", profile: "الملف الشخصي", language: "اللغة", security: "الأمان", preferences: "التفضيلات", profileTitle: "ملفي الشخصي", profileSubtitle: "إدارة حساب ZenaPay", notifications: "الإشعارات", editProfile: "تعديل ملفي الشخصي", darkMode: "الوضع الليلي", systemMode: "اتباع وضع الجهاز" },
 } as const;
