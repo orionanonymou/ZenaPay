@@ -5,7 +5,7 @@ import { trpc } from "@/lib/trpc";
 
 export type KycStatus = "pending" | "approved" | "rejected";
 export type KycDocumentType = "cni" | "passport" | "driving_license";
-export type KycSubmission = { id?: number; status: KycStatus; kycTier?: "unverified" | "standard" | "advanced"; documentType: KycDocumentType; idDocumentUri: string; selfieUri: string; advancedIdDocumentUri?: string; advancedSelfieHoldingUri?: string; idDocumentKey?: string; selfieKey?: string; advancedIdDocumentKey?: string; advancedSelfieHoldingKey?: string; rejectionReason?: string; submittedAt?: string; reviewedAt?: string };
+export type KycSubmission = { id?: number; status: KycStatus; kycTier?: "unverified" | "standard" | "advanced"; documentType: KycDocumentType; idDocumentUri: string; idDocumentBackUri?: string; selfieUri: string; advancedIdDocumentUri?: string; advancedSelfieHoldingUri?: string; idDocumentKey?: string; idDocumentBackKey?: string; selfieKey?: string; advancedIdDocumentKey?: string; advancedSelfieHoldingKey?: string; rejectionReason?: string; submittedAt?: string; reviewedAt?: string; firstName?: string; lastName?: string; gender?: "female" | "male" | "other"; dateOfBirth?: string; placeOfBirth?: string; profession?: string; maritalStatus?: "single" | "married" | "divorced" | "widowed"; contactEmail?: string; addressCity?: string; addressNeighborhood?: string; addressStreet?: string; idIssuedAt?: string; idNumber?: string; idIssuedBy?: string };
 const KEY = "tchadpay.kyc";
 const KycContext = createContext<{ submission: KycSubmission | null; source: "server" | "demo"; submit: (input: Omit<KycSubmission, "status" | "submittedAt">) => Promise<void>; submitAdvanced: (input: { idDocumentUri: string; selfieHoldingUri: string }) => Promise<void>; review: (status: Extract<KycStatus, "approved" | "rejected">, reason?: string) => Promise<void> } | null>(null);
 
@@ -29,12 +29,13 @@ export function KycProvider({ children }: { children: React.ReactNode }) {
   const persistLocal = async (next: KycSubmission) => { setLocalSubmission(next); if (allowPreviewFallback) await AsyncStorage.setItem(KEY, JSON.stringify(next)); };
   const submit = async (input: Omit<KycSubmission, "status" | "submittedAt">) => {
     if (remote.error?.data?.code !== "UNAUTHORIZED" || !allowPreviewFallback) {
-      const [id, selfie] = await Promise.all([toDataUrl(input.idDocumentUri), toDataUrl(input.selfieUri)]);
-      const [idUpload, selfieUpload] = await Promise.all([
+      const [id, idBack, selfie] = await Promise.all([toDataUrl(input.idDocumentUri), input.idDocumentBackUri ? toDataUrl(input.idDocumentBackUri) : Promise.resolve(null), toDataUrl(input.selfieUri)]);
+      const [idUpload, idBackUpload, selfieUpload] = await Promise.all([
         upload.mutateAsync({ kind: "id", contentBase64: id.base64, contentType: id.contentType }),
+        idBack ? upload.mutateAsync({ kind: "id_back", contentBase64: idBack.base64, contentType: idBack.contentType }) : Promise.resolve(null),
         upload.mutateAsync({ kind: "selfie", contentBase64: selfie.base64, contentType: selfie.contentType }),
       ]);
-      await submitRemote.mutateAsync({ documentType: input.documentType, idDocumentKey: idUpload.key, selfieKey: selfieUpload.key, idDocumentSha256: idUpload.sha256, selfieSha256: selfieUpload.sha256 });
+      await submitRemote.mutateAsync({ documentType: input.documentType, idDocumentKey: idUpload.key, idDocumentBackKey: idBackUpload?.key, selfieKey: selfieUpload.key, idDocumentSha256: idUpload.sha256, idDocumentBackSha256: idBackUpload?.sha256, selfieSha256: selfieUpload.sha256, firstName: input.firstName!, lastName: input.lastName!, gender: input.gender!, dateOfBirth: input.dateOfBirth!, placeOfBirth: input.placeOfBirth!, profession: input.profession!, maritalStatus: input.maritalStatus!, contactEmail: input.contactEmail!, addressCity: input.addressCity!, addressNeighborhood: input.addressNeighborhood!, addressStreet: input.addressStreet!, idIssuedAt: input.idIssuedAt!, idNumber: input.idNumber!, idIssuedBy: input.idIssuedBy! });
       await remote.refetch();
       return;
     }

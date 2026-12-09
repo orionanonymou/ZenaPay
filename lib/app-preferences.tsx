@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 export type Language = "fr" | "en" | "ar";
-export type Profile = { fullName: string; email: string; phone: string };
+export type Profile = { fullName: string; email: string; phone: string; avatarUri?: string };
 
 const defaultProfile: Profile = { fullName: "Amina Mahamat", email: "amina@example.com", phone: "+235 66 42 18 90" };
 const ProfileContext = createContext<{ profile: Profile; updateProfile: (profile: Partial<Profile>) => Promise<void> } | null>(null);

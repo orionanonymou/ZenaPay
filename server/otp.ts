@@ -6,6 +6,7 @@ import { getSupabase } from "./supabase";
 import { upsertUser } from "./db";
 import type { Request, Response } from "express";
 import { recordSecurityAudit } from "./security-audit";
+import { verifyPin } from "./step-up";
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
@@ -123,6 +124,20 @@ export async function verifyOtp(phoneInput: string, code: string, req: Request, 
   const openId = `phone:${phone}`;
   await upsertUser({ openId, phone, loginMethod: "otp", name: `Client ${phone.slice(-4)}`, lastSignedIn: new Date() });
   const token = await sdk.createSessionToken(openId, { name: `Client ${phone.slice(-4)}` });
+  res.cookie(getSessionCookieName(req), token, getSessionCookieOptions(req));
+  return { success: true as const, phone };
+}
+
+export async function loginWithPin(phoneInput: string, pin: string, req: Request, res: Response) {
+  const phone = normalizeChadPhone(phoneInput);
+  const { data: user, error: userError } = await getSupabase().from("users").select("id,open_id,name,status").eq("phone", phone).limit(1).maybeSingle();
+  if (userError) throw new Error("DATABASE_UNAVAILABLE");
+  if (!user || user.status !== "active") throw new Error("PIN_LOGIN_INVALID");
+  const { data: security, error: securityError } = await getSupabase().from("user_security").select("pin_hash").eq("user_id", user.id).limit(1).maybeSingle();
+  if (securityError) throw new Error("DATABASE_UNAVAILABLE");
+  if (!security?.pin_hash || !/^\d{4}$/.test(pin) || !verifyPin(pin, security.pin_hash)) { await recordSecurityAudit({ eventType: "pin_login_failed", userId: Number(user.id), requestIp: req.ip, status: "rejected" }); throw new Error("PIN_LOGIN_INVALID"); }
+  await recordSecurityAudit({ eventType: "pin_login_success", userId: Number(user.id), requestIp: req.ip, status: "accepted" });
+  const token = await sdk.createSessionToken(user.open_id, { name: user.name ?? `Client ${phone.slice(-4)}` });
   res.cookie(getSessionCookieName(req), token, getSessionCookieOptions(req));
   return { success: true as const, phone };
 }

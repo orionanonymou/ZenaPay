@@ -12,8 +12,13 @@ export function hashPin(pin: string) { const salt = randomBytes(16); const deriv
 export function verifyPin(pin: string, encoded: string) { const [, nText, rText, pText, saltText, hashText] = encoded.split("$"); if (!nText || !rText || !pText || !saltText || !hashText) return false; try { const expected = Buffer.from(hashText, "base64url"); const actual = scryptSync(pin, Buffer.from(saltText, "base64url"), expected.length, { N: Number(nText), r: Number(rText), p: Number(pText) }); return expected.length === actual.length && timingSafeEqual(expected, actual); } catch { return false; } }
 async function getSecurity(userId: number) { const { data, error } = await getSupabase().from("user_security").select("user_id,pin_hash,pin_failed_attempts,pin_locked_until").eq("user_id", userId).limit(1).maybeSingle(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return data as SecurityRow | null; }
 
-export async function setUserPin(userId: number, pin: string) {
+export async function setUserPin(userId: number, pin: string, currentPin?: string) {
   if (!/^\d{4}$/.test(pin)) throw new Error("PIN_INVALID");
+  const security = await getSecurity(userId);
+  if (security?.pin_hash && (!currentPin || !/^\d{4}$/.test(currentPin) || !verifyPin(currentPin, security.pin_hash))) {
+    await recordSecurityAudit({ eventType: "security.pin_change_rejected", userId, status: "rejected" });
+    throw new Error("CURRENT_PIN_REQUIRED");
+  }
   const { error } = await getSupabase().from("user_security").upsert({ user_id: userId, pin_hash: hashPin(pin), pin_failed_attempts: 0, pin_locked_until: null, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
   if (error) throw new Error("DATABASE_UNAVAILABLE");
   await recordSecurityAudit({ eventType: "security.pin_changed", userId, status: "accepted" });

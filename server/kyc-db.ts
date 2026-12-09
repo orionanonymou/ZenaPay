@@ -8,7 +8,8 @@ function mapSubmission(row: Row) {
   if (!row) return row;
   return {
     id: Number(row.id), userId: Number(row.user_id), status: row.status as KycStatus, documentType: row.document_type as DocumentType,
-    idDocumentKey: row.id_document_key, selfieKey: row.selfie_key, idDocumentSha256: row.id_document_sha256, selfieSha256: row.selfie_sha256, advancedIdDocumentKey: row.advanced_id_document_key, advancedSelfieHoldingKey: row.advanced_selfie_holding_key, advancedIdDocumentSha256: row.advanced_id_document_sha256, advancedSelfieHoldingSha256: row.advanced_selfie_holding_sha256,
+    firstName: row.first_name, lastName: row.last_name, gender: row.gender, dateOfBirth: row.date_of_birth, placeOfBirth: row.place_of_birth, profession: row.profession, maritalStatus: row.marital_status, contactEmail: row.contact_email, addressCity: row.address_city, addressNeighborhood: row.address_neighborhood, addressStreet: row.address_street, idIssuedAt: row.id_issued_at, idNumber: row.id_number, idIssuedBy: row.id_issued_by,
+    idDocumentKey: row.id_document_key, idDocumentBackKey: row.id_document_back_key, selfieKey: row.selfie_key, idDocumentSha256: row.id_document_sha256, idDocumentBackSha256: row.id_document_back_sha256, selfieSha256: row.selfie_sha256, advancedIdDocumentKey: row.advanced_id_document_key, advancedSelfieHoldingKey: row.advanced_selfie_holding_key, advancedIdDocumentSha256: row.advanced_id_document_sha256, advancedSelfieHoldingSha256: row.advanced_selfie_holding_sha256,
     rejectionReason: row.rejection_reason, submittedAt: new Date(row.submitted_at), reviewedAt: row.reviewed_at ? new Date(row.reviewed_at) : null,
     reviewedBy: row.reviewed_by == null ? null : Number(row.reviewed_by), expiresAt: row.expires_at ? new Date(row.expires_at) : null,
     createdAt: new Date(row.created_at), updatedAt: new Date(row.updated_at),
@@ -32,8 +33,8 @@ export async function getKycSubmission(submissionId: number) {
   if (error) throw new Error("DATABASE_UNAVAILABLE");
   return data ? mapSubmission(data) : undefined;
 }
-export async function createKycSubmission(input: { userId: number; documentType: DocumentType; idDocumentKey: string; selfieKey: string; idDocumentSha256: string; selfieSha256: string }) {
-  const { data, error } = await getSupabase().from("kyc_submissions").insert({ user_id: input.userId, document_type: input.documentType, id_document_key: input.idDocumentKey, selfie_key: input.selfieKey, id_document_sha256: input.idDocumentSha256, selfie_sha256: input.selfieSha256, status: "pending" }).select("*").single();
+export async function createKycSubmission(input: { userId: number; documentType: DocumentType; idDocumentKey: string; idDocumentBackKey?: string; selfieKey: string; idDocumentSha256: string; idDocumentBackSha256?: string; selfieSha256: string; firstName: string; lastName: string; gender: string; dateOfBirth: string; placeOfBirth: string; profession: string; maritalStatus: string; contactEmail: string; addressCity: string; addressNeighborhood: string; addressStreet: string; idIssuedAt: string; idNumber: string; idIssuedBy: string }) {
+  const { data, error } = await getSupabase().from("kyc_submissions").insert({ user_id: input.userId, document_type: input.documentType, first_name: input.firstName, last_name: input.lastName, gender: input.gender, date_of_birth: input.dateOfBirth, place_of_birth: input.placeOfBirth, profession: input.profession, marital_status: input.maritalStatus, contact_email: input.contactEmail, address_city: input.addressCity, address_neighborhood: input.addressNeighborhood, address_street: input.addressStreet, id_issued_at: input.idIssuedAt, id_number: input.idNumber, id_issued_by: input.idIssuedBy, id_document_key: input.idDocumentKey, id_document_back_key: input.idDocumentBackKey ?? null, selfie_key: input.selfieKey, id_document_sha256: input.idDocumentSha256, id_document_back_sha256: input.idDocumentBackSha256 ?? null, selfie_sha256: input.selfieSha256, status: "pending" }).select("*").single();
   if (error) throw new Error("DATABASE_UNAVAILABLE");
   return mapSubmission(data);
 }
