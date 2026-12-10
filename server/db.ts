@@ -35,7 +35,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 }
 
 export async function getUserByOpenId(openId: string) {
-  const { data, error } = await getSupabase().from("users").select("id,open_id,phone,name,email,login_method,role,status,created_at,updated_at,last_signed_in").eq("open_id", openId).limit(1).maybeSingle();
+  const { data, error } = await getSupabase().from("users").select("id,open_id,phone,name,email,login_method,role,status,preferred_locale,created_at,updated_at,last_signed_in").eq("open_id", openId).limit(1).maybeSingle();
   if (error) throw new Error("DATABASE_UNAVAILABLE");
   if (!data) return undefined;
   return {
@@ -47,6 +47,7 @@ export async function getUserByOpenId(openId: string) {
     loginMethod: data.login_method,
     role: data.role,
     status: data.status,
+    preferredLocale: data.preferred_locale === "ar" ? "ar" : "fr",
     createdAt: new Date(data.created_at),
     updatedAt: new Date(data.updated_at),
     lastSignedIn: new Date(data.last_signed_in),
@@ -65,6 +66,12 @@ export async function updateUserProfile(userId: number, input: { name: string; e
   const { data, error } = await getSupabase().from("users").update(payload).eq("id", userId).select("id,name,email,phone,avatar_key").single();
   if (error) throw new Error("DATABASE_UNAVAILABLE");
   return { id: Number(data.id), name: data.name, email: data.email, phone: data.phone, avatarKey: data.avatar_key };
+}
+
+export async function updateUserPreferredLocale(userId: number, locale: "fr" | "ar") {
+  const { error } = await getSupabase().from("users").update({ preferred_locale: locale, updated_at: new Date().toISOString() }).eq("id", userId);
+  if (error) throw new Error("DATABASE_UNAVAILABLE");
+  return { locale };
 }
 
 /** TODO: migrer les repositories KYC, cartes et admin vers Supabase, puis supprimer mysql2/Drizzle. */

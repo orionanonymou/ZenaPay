@@ -43,9 +43,15 @@ function sameHash(left: string, right: string) {
 }
 function generateCode() { return String(randomInt(0, 1_000_000)).padStart(6, "0"); }
 
-async function deliverOtp(phone: string, code: string) {
+async function getPreferredLocale(phone: string): Promise<"fr" | "ar"> {
+  const { data } = await getSupabase().from("users").select("preferred_locale").eq("phone", phone).limit(1).maybeSingle();
+  return data?.preferred_locale === "ar" ? "ar" : "fr";
+}
+
+async function deliverOtp(phone: string, code: string, locale: "fr" | "ar") {
   if (!ENV.otpSmsUrl || !ENV.otpSmsApiKey) throw new Error("OTP_DELIVERY_NOT_CONFIGURED");
-  const response = await fetch(ENV.otpSmsUrl, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${ENV.otpSmsApiKey}` }, body: JSON.stringify({ to: phone, senderId: "ZENAPAY", message: `Votre code ZenaPay est ${code}. Il expire dans 5 minutes.` }) });
+  const message = locale === "ar" ? `رمز ZenaPay الخاص بك هو ${code}. تنتهي صلاحيته خلال 5 دقائق.` : `Votre code ZenaPay est ${code}. Il expire dans 5 minutes.`;
+  const response = await fetch(ENV.otpSmsUrl, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${ENV.otpSmsApiKey}` }, body: JSON.stringify({ to: phone, senderId: "ZENAPAY", message, templateName: `zenapay_otp_${locale}`, language: locale }) });
   if (!response.ok) throw new Error("OTP_DELIVERY_FAILED");
 }
 
@@ -61,7 +67,7 @@ async function findLatestActive(phone: string) {
   return data as OtpChallenge | null;
 }
 
-export async function requestOtp(phoneInput: string, req: Request) {
+export async function requestOtp(phoneInput: string, req: Request, requestedLocale?: "fr" | "ar") {
   const phone = normalizeChadPhone(phoneInput);
   const supabase = getSupabase();
   const now = new Date();
@@ -89,11 +95,12 @@ export async function requestOtp(phoneInput: string, req: Request) {
   }
 
   const code = generateCode();
+  const locale = requestedLocale ?? await getPreferredLocale(phone);
   const { error: expireError } = await supabase.from("otp_challenges").update({ status: "expired" }).eq("phone", phone).eq("status", "active");
   if (expireError) throw new Error("DATABASE_UNAVAILABLE");
   const { error: insertError } = await supabase.from("otp_challenges").insert({ phone, code_hmac: hashCode(code), expires_at: new Date(now.getTime() + OTP_TTL_MS).toISOString(), request_ip: ip, device_id: deviceId });
   if (insertError) throw new Error("DATABASE_UNAVAILABLE");
-  try { await deliverOtp(phone, code); } catch (error) { await supabase.from("otp_challenges").update({ status: "expired" }).eq("phone", phone).eq("status", "active"); await recordSecurityAudit({ eventType: "otp.delivery_failed", phone, requestIp: ip, deviceId, status: "failed" }); throw error; }
+  try { await deliverOtp(phone, code, locale); } catch (error) { await supabase.from("otp_challenges").update({ status: "expired" }).eq("phone", phone).eq("status", "active"); await recordSecurityAudit({ eventType: "otp.delivery_failed", phone, requestIp: ip, deviceId, status: "failed", metadata: { locale, templateName: `zenapay_otp_${locale}` } }); throw error; }
   await recordSecurityAudit({ eventType: "otp.requested", phone, requestIp: ip, deviceId, status: "accepted" });
   return { accepted: true as const, expiresInSeconds: OTP_TTL_MS / 1000, maskedPhone: `${phone.slice(0, 6)}****${phone.slice(-2)}` };
 }

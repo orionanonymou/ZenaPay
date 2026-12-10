@@ -9,6 +9,7 @@ import { authenticateBiometric, getStoredPin, hasPin, isBiometricEnabled } from 
 import { useKyc } from "@/lib/kyc-state";
 import { trpc } from "@/lib/trpc";
 import { ScreenContainer } from "@/components/screen-container";
+import { kycTierLabel, useLanguage } from "@/lib/app-preferences";
 
 type CardsView = "list" | "choose" | "summary" | "details" | "recharge" | "recharge-pending" | "recharge-success" | "created";
 type SensitiveAction = "create_card" | "top_up" | "reveal_card";
@@ -19,6 +20,7 @@ export default function CardsScreen() {
   const params = useLocalSearchParams<{ action?: string }>();
   const router = useRouter();
   const { submission } = useKyc();
+  const { language } = useLanguage();
   const requestedView: CardsView = params.action === "choose" ? "choose" : params.action === "recharge" ? "recharge" : "list";
   const [view, setView] = useState<CardsView>(params.action === "choose" ? "choose" : params.action === "recharge" ? "recharge" : "list");
   const [selectedType, setSelectedType] = useState<CardType>("Standard");
@@ -92,7 +94,7 @@ export default function CardsScreen() {
 
   const renderList = () => (
     <>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}><Text style={{ color: colors.muted, fontSize: 12 }}>Vos cartes virtuelles</Text><Pill tone={submission?.kycTier === "advanced" ? "green" : submission?.kycTier === "standard" ? "blue" : "gray"}>{submission?.kycTier === "advanced" ? "Vérifié Avancé" : submission?.kycTier === "standard" ? "Vérifié Standard" : "Non vérifié"}</Pill></View>{cards.length === 0 ? <View style={{ backgroundColor: colors.surface, borderRadius: 18, padding: 20, borderWidth: 1, borderColor: colors.border, alignItems: "center" }}><Ionicons name="card-outline" size={34} color={colors.muted} /><Text style={{ color: colors.text, fontSize: 16, fontWeight: "900", marginTop: 10 }}>Aucune carte persistée</Text><Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", marginTop: 6 }}>Créez votre première carte après validation de votre KYC.</Text></View> : <View style={{ gap: 12 }}>{cards.map((item) => <CardPreview key={item.id} card={item} onPress={() => { setSelectedCardId(item.id); setView("details"); }} onReveal={() => openCardAndReveal(item.id)} />)}</View>}
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}><Text style={{ color: colors.muted, fontSize: 12 }}>Vos cartes virtuelles</Text><Pill tone={submission?.kycTier === "advanced" ? "green" : submission?.kycTier === "standard" ? "blue" : "gray"}>{kycTierLabel(submission?.kycTier, language)}</Pill></View>{cards.length === 0 ? <View style={{ backgroundColor: colors.surface, borderRadius: 18, padding: 20, borderWidth: 1, borderColor: colors.border, alignItems: "center" }}><Ionicons name="card-outline" size={34} color={colors.muted} /><Text style={{ color: colors.text, fontSize: 16, fontWeight: "900", marginTop: 10 }}>Aucune carte persistée</Text><Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", marginTop: 6 }}>Créez votre première carte après validation de votre KYC.</Text></View> : <View style={{ gap: 12 }}>{cards.map((item) => <CardPreview key={item.id} card={item} onPress={() => { setSelectedCardId(item.id); setView("details"); }} onReveal={() => openCardAndReveal(item.id)} />)}</View>}
       <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
         <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>Solde disponible</Text><Text style={{ color: colors.text, fontSize: 18, fontWeight: "900", marginTop: 5 }}>{formatCfa(card.balance)}</Text></View>
         <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>Statut</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: card.status === "active" ? colors.green : colors.red }} /><Text style={{ color: colors.text, fontSize: 14, fontWeight: "800" }}>{card.status === "active" ? "Active" : "Gelée"}</Text></View></View>
@@ -105,7 +107,7 @@ export default function CardsScreen() {
   const renderChoose = () => (
     <>
       <Text style={{ color: colors.text, fontSize: 15, lineHeight: 22, marginBottom: 18 }}>Choisissez une offre ZenaPay active. Les frais et plafonds sont chargés depuis le catalogue administrateur.</Text>
-      {(plansQuery.data ?? []).map((plan) => <ChoiceCard key={plan.id} type={plan.product} price={plan.issuanceFeeXaf} duration={`${plan.durationMonths} mois`} selected={selectedType === plan.product} onPress={() => setSelectedType(plan.product)} description={plan.description} features={[`Durée : ${plan.durationMonths} mois`, `Recharge mensuelle : ${formatCfa(plan.monthlyTopupLimitXaf)}`, `Dépôt maximum : ${formatCfa(plan.depositLimitXaf)}`]} />)}
+      {(plansQuery.data ?? []).map((plan) => <ChoiceCard key={plan.id} type={plan.product} price={plan.issuanceFeeXaf} duration={`${plan.durationMonths} ${language === "fr" ? "mois" : "أشهر"}`} selected={selectedType === plan.product} onPress={() => setSelectedType(plan.product)} description={language === "ar" ? (plan.descriptionAr || plan.description) : (plan.descriptionFr || plan.description)} features={[`Durée : ${plan.durationMonths} mois`, `Recharge mensuelle : ${formatCfa(plan.monthlyTopupLimitXaf)}`, `Dépôt maximum : ${formatCfa(plan.depositLimitXaf)}`]} />)}
       {!plansQuery.data?.length && <Text style={{ color: colors.muted, textAlign: "center", paddingVertical: 20 }}>Catalogue indisponible pour le moment.</Text>}
       <View style={{ marginTop: 16 }}><PrimaryButton icon="arrow-forward" disabled={!selectedPlan} onPress={() => setView("summary")}>Continuer avec {selectedType}</PrimaryButton></View>
     </>

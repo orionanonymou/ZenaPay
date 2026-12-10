@@ -21,7 +21,7 @@ import { getCardTransactionByIdempotency, getUserCardTransaction, getUserVirtual
 import { assertTopUpRiskLimits } from "./card-risk";
 import { recordSecurityAudit } from "./security-audit";
 import { consumeStepUp, issueStepUp, setUserPin, type StepUpAction } from "./step-up";
-import { acceptTerms, updateUserProfile } from "./db";
+import { acceptTerms, updateUserPreferredLocale, updateUserProfile } from "./db";
 import { getActiveCardPlan, getUserKycTier, listActiveCardPlans, listAdminCardPlans, setUserKycTier, upsertCardPlan } from "./card-plans";
 import { createPrivateKycSignedUrl, uploadPrivateKycDocument } from "./supabase-storage";
 import { getSupabase } from "./supabase";
@@ -66,9 +66,9 @@ export const appRouter = router({
     loginPin: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), pin: z.string().regex(/^\d{4}$/) })).mutation(async ({ ctx, input }) => { try { return await loginWithPin(input.phone, input.pin, ctx.req, ctx.res); } catch (error) { const message = error instanceof Error ? error.message : "PIN_LOGIN_INVALID"; if (message === "PIN_LOGIN_INVALID") throw new TRPCError({ code: "UNAUTHORIZED", message }); throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message }); } }),
   }),
   otp: router({
-    request: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), deviceId: z.string().max(128).optional() })).mutation(async ({ ctx, input }) => {
+    request: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), deviceId: z.string().max(128).optional(), locale: z.enum(["fr", "ar"]).optional() })).mutation(async ({ ctx, input }) => {
       if (input.deviceId) ctx.req.headers["x-device-id"] = input.deviceId;
-      try { return await requestOtp(input.phone, ctx.req); } catch (error) {
+      try { return await requestOtp(input.phone, ctx.req, input.locale); } catch (error) {
         const message = error instanceof Error ? error.message : "OTP_REQUEST_FAILED";
         const code = message === "OTP_RATE_LIMITED" || message === "OTP_COOLDOWN" ? "TOO_MANY_REQUESTS" : message === "PHONE_CHAD_INVALID" ? "BAD_REQUEST" : message === "OTP_DELIVERY_NOT_CONFIGURED" ? "PRECONDITION_FAILED" : "INTERNAL_SERVER_ERROR";
         throw new TRPCError({ code, message });
@@ -84,6 +84,7 @@ export const appRouter = router({
   }),
   profile: router({
     acceptTerms: protectedProcedure.mutation(({ ctx }) => acceptTerms(ctx.user.id)),
+    setLocale: protectedProcedure.input(z.object({ locale: z.enum(["fr", "ar"]) })).mutation(({ ctx, input }) => updateUserPreferredLocale(ctx.user.id, input.locale)),
     update: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(120), email: z.string().trim().email().max(320).optional() })).mutation(({ ctx, input }) => updateUserProfile(ctx.user.id, input)),
     uploadAvatar: protectedProcedure.input(z.object({ contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => { const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType); const sanitized = await sanitizeAndScanKycImage(validated.data, input.contentType); const stored = await storagePut(`private/profile/${ctx.user.id}/avatar`, sanitized.data, sanitized.contentType); return updateUserProfile(ctx.user.id, { name: ctx.user.name ?? "Utilisateur", avatarKey: stored.key }); }),
   }),
@@ -135,7 +136,7 @@ export const appRouter = router({
   cardPlans: router({
     list: protectedProcedure.query(() => listActiveCardPlans()),
     adminList: adminProcedure.query(() => listAdminCardPlans()),
-    adminUpsert: adminProcedure.input(z.object({ id: z.number().int().positive().optional(), product: z.enum(["Express", "Standard"]), durationMonths: z.union([z.literal(1), z.literal(3)]), issuanceFeeXaf: z.number().int().nonnegative(), monthlyTopupLimitXaf: z.number().int().positive(), depositLimitXaf: z.number().int().positive(), description: z.string().trim().min(10).max(500), active: z.boolean() })).mutation(({ input }) => upsertCardPlan(input)),
+    adminUpsert: adminProcedure.input(z.object({ id: z.number().int().positive().optional(), product: z.enum(["Express", "Standard"]), durationMonths: z.union([z.literal(1), z.literal(3)]), issuanceFeeXaf: z.number().int().nonnegative(), monthlyTopupLimitXaf: z.number().int().positive(), depositLimitXaf: z.number().int().positive(), description: z.string().trim().min(10).max(500), descriptionFr: z.string().trim().min(10).max(500).optional(), descriptionAr: z.string().trim().min(10).max(500).optional(), active: z.boolean() })).mutation(({ input }) => upsertCardPlan(input)),
   }),
 
   cards: router({

@@ -2,7 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 export type Language = "fr" | "ar";
-export type Profile = { fullName: string; email: string; phone: string; avatarUri?: string };
+export type Profile = { fullName: string; email: string; phone: string; avatarUri?: string; preferredLocale?: Language };
+export type KycTier = "unverified" | "standard" | "advanced";
 
 const defaultProfile: Profile = { fullName: "Amina Mahamat", email: "amina@example.com", phone: "+235 66 42 18 90" };
 const ProfileContext = createContext<{ profile: Profile; updateProfile: (profile: Partial<Profile>) => Promise<void> } | null>(null);
@@ -15,8 +16,8 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
   useEffect(() => {
     AsyncStorage.multiGet(["tchadpay.profile", "tchadpay.language"]).then(async ([profileEntry, languageEntry]) => {
       if (profileEntry[1]) setProfile({ ...defaultProfile, ...JSON.parse(profileEntry[1]) });
-      if (languageEntry[1] === "fr" || languageEntry[1] === "ar") setLanguageState(languageEntry[1]);
-      else if (languageEntry[1] === "en") { setLanguageState("fr"); await AsyncStorage.setItem("tchadpay.language", "fr"); }
+      if (languageEntry[1] === "fr" || languageEntry[1] === "ar") { const locale: Language = languageEntry[1]; setLanguageState(locale); setProfile((current) => ({ ...current, preferredLocale: locale })); }
+      else if (languageEntry[1] === "en") { setLanguageState("fr"); setProfile((current) => ({ ...current, preferredLocale: "fr" })); await AsyncStorage.setItem("tchadpay.language", "fr"); }
     });
   }, []);
 
@@ -27,6 +28,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
   };
   const setLanguage = async (next: Language) => {
     setLanguageState(next);
+    setProfile((current) => ({ ...current, preferredLocale: next }));
     await AsyncStorage.setItem("tchadpay.language", next);
   };
   const value = useMemo(() => ({ profile, updateProfile }), [profile]);
@@ -49,6 +51,16 @@ export function useLanguage() {
 export function useT() {
   const { language } = useLanguage();
   return (french: string, arabic: string) => language === "fr" ? french : arabic;
+}
+
+export function kycTierLabel(tier: KycTier | null | undefined, language: Language) {
+  const labels: Record<KycTier, [string, string]> = {
+    unverified: ["Non vérifié", "غير موثق"],
+    standard: ["Vérifié Standard", "موثق قياسي"],
+    advanced: ["Vérifié Avancé", "موثق متقدم"],
+  };
+  const pair = labels[tier ?? "unverified"];
+  return language === "fr" ? pair[0] : pair[1];
 }
 
 export const copy = {
