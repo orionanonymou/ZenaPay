@@ -18,17 +18,19 @@
 - Traduction bilingue FR/AR de l’écran Activité : filtres, compteurs, états, aides et libellés de transactions.
 - Traduction bilingue FR/AR de l’écran Profil : sécurité, KYC, préférences, packs, support, déconnexion et pied de page.
 - Traduction bilingue FR/AR du dashboard admin et des écrans admin Utilisateurs et Cartes, avec conservation des statuts et identifiants internes.
+- Traduction bilingue FR/AR de la connexion admin et du catalogue admin, avec libellés de sécurité, durées et champs FCFA localisés.
+- FAQ du support affichée en français ou en arabe selon la locale active.
 - Sélection de la langue du payload OTP selon la préférence locale.
 - Tests : TypeScript, Vitest, build et vérification des migrations Supabase.
 
 ## Dernier point de développement atteint
 
-Le dernier lot traduit l’écran Activité, l’écran Profil, le dashboard admin ainsi que les listes admin Utilisateurs et Cartes. Les tests TypeScript, Vitest, le build serveur et `git diff --check` passent. Les descriptions arabes des plans ont été corrigées en base dans la migration `seed_arabic_card_plan_descriptions`.
+Le dernier lot traduit aussi la connexion admin, le catalogue admin et les FAQ du support. Les tests TypeScript, Vitest, le build serveur et `git diff --check` passent. Les descriptions arabes des plans ont été corrigées en base dans la migration `seed_arabic_card_plan_descriptions`.
 
 ## TODO technique restant
 
 1. Poursuivre l’audit des textes français codés en dur dans les écrans secondaires et le panel admin.
-2. Traduire les écrans admin restants : connexion et gestion du catalogue, puis les écrans secondaires `auth/profile`, `language`, `profile-edit`, `support` et `technical`.
+2. Vérifier visuellement les écrans secondaires déjà bilingues `auth/profile`, `language`, `profile-edit`, `support` et `technical` sur web et appareils mobiles.
 3. Ajouter des clés de traduction partagées plutôt que des appels `useT` isolés lorsque le volume augmentera.
 4. Ajouter des tests dédiés au changement de locale, au rendu des descriptions de plans et aux libellés KYC.
 5. Tester visuellement le RTL sur Android, iOS et web avec les champs téléphone, OTP, PIN, FCFA et cartes masquées.
