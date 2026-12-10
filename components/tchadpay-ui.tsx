@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { VirtualCard } from "@/lib/tchadpay-data";
 import { formatCfa } from "@/lib/tchadpay-data";
 import { colors } from "@/lib/tchadpay-theme";
+import { useT } from "@/lib/app-preferences";
 
 export { colors } from "@/lib/tchadpay-theme";
 
@@ -77,15 +78,16 @@ export function SecondaryButton({ children, onPress, icon }: PropsWithChildren<{
 }
 
 export function BalanceCard({ balance, card, onPress }: { balance: number; card: VirtualCard; onPress?: () => void }) {
-  const statusLabel = card.status === "active" ? "Active" : "Gelée";
+  const t = useT();
+  const statusLabel = card.status === "active" ? t("Active", "نشطة") : t("Gelée", "مجمدة");
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.balanceCard, pressed && styles.cardPressed]}>
       <View style={styles.balanceTopRow}>
         <View>
-          <Text style={styles.balanceLabel}>Solde disponible</Text>
+          <Text style={styles.balanceLabel}>{t("Solde disponible", "الرصيد المتاح")}</Text>
           <Text style={styles.balanceValue}>{formatCfa(balance)}</Text>
         </View>
-        <View style={styles.balanceChip}><Ionicons name="shield-checkmark" size={13} color={colors.orange} /><Text style={styles.balanceChipText}>Sécurisé</Text></View>
+        <View style={styles.balanceChip}><Ionicons name="shield-checkmark" size={13} color={colors.orange} /><Text style={styles.balanceChipText}>{t("Sécurisé", "آمن")}</Text></View>
       </View>
       <View style={styles.cardDivider} />
       <View style={styles.cardBottomRow}>

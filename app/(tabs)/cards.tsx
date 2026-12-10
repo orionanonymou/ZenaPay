@@ -9,7 +9,7 @@ import { authenticateBiometric, getStoredPin, hasPin, isBiometricEnabled } from 
 import { useKyc } from "@/lib/kyc-state";
 import { trpc } from "@/lib/trpc";
 import { ScreenContainer } from "@/components/screen-container";
-import { kycTierLabel, useLanguage } from "@/lib/app-preferences";
+import { kycTierLabel, useLanguage, useT } from "@/lib/app-preferences";
 
 type CardsView = "list" | "choose" | "summary" | "details" | "recharge" | "recharge-pending" | "recharge-success" | "created";
 type SensitiveAction = "create_card" | "top_up" | "reveal_card";
@@ -21,6 +21,7 @@ export default function CardsScreen() {
   const router = useRouter();
   const { submission } = useKyc();
   const { language } = useLanguage();
+  const t = useT();
   const requestedView: CardsView = params.action === "choose" ? "choose" : params.action === "recharge" ? "recharge" : "list";
   const [view, setView] = useState<CardsView>(params.action === "choose" ? "choose" : params.action === "recharge" ? "recharge" : "list");
   const [selectedType, setSelectedType] = useState<CardType>("Standard");
@@ -40,9 +41,9 @@ export default function CardsScreen() {
   const [pinValue, setPinValue] = useState("");
   const activeView = view === "list" && requestedView !== "list" ? requestedView : view;
   const [seconds, setSeconds] = useState(30);
-  const createCard = trpc.cards.create.useMutation({ onSuccess: (created) => { const mapped = mapPersistedCard(created); setCreatedCards((current) => [...current.filter((item) => item.id !== mapped.id), mapped]); setSelectedCardId(mapped.id); setView("created"); void cardsQuery.refetch(); }, onError: (error) => Alert.alert("Création impossible", error.message) });
-  const topUp = trpc.cards.topUp.useMutation({ onSuccess: () => { setView("recharge-success"); void cardsQuery.refetch(); }, onError: (error) => { setView("recharge"); Alert.alert("Recharge impossible", error.message); } });
-  const setCardStatus = trpc.cards.setStatus.useMutation({ onSuccess: () => { void cardsQuery.refetch(); }, onError: (error) => Alert.alert("Modification impossible", error.message) });
+  const createCard = trpc.cards.create.useMutation({ onSuccess: (created) => { const mapped = mapPersistedCard(created); setCreatedCards((current) => [...current.filter((item) => item.id !== mapped.id), mapped]); setSelectedCardId(mapped.id); setView("created"); void cardsQuery.refetch(); }, onError: (error) => Alert.alert(t("Création impossible", "تعذر إنشاء البطاقة"), error.message) });
+  const topUp = trpc.cards.topUp.useMutation({ onSuccess: () => { setView("recharge-success"); void cardsQuery.refetch(); }, onError: (error) => { setView("recharge"); Alert.alert(t("Recharge impossible", "تعذر الشحن"), error.message); } });
+  const setCardStatus = trpc.cards.setStatus.useMutation({ onSuccess: () => { void cardsQuery.refetch(); }, onError: (error) => Alert.alert(t("Modification impossible", "تعذر التعديل"), error.message) });
   const stepUp = trpc.security.stepUp.useMutation();
   const [pendingStepUp, setPendingStepUp] = useState<SensitiveAction | null>(null);
 
@@ -58,7 +59,7 @@ export default function CardsScreen() {
   const finishSensitiveAction = (action: SensitiveAction, token: string) => {
     if (action === "reveal_card") { setPinPromptVisible(false); setSeconds(30); setRevealed(true); return; }
     if (action === "create_card") { createCard.mutate({ type: selectedType, idempotencyKey: `mobile-card-${Date.now()}-${selectedType}`, stepUpToken: token }); return; }
-    if (!card.providerCardId) { Alert.alert("Carte indisponible", "Cette carte ne peut pas encore être rechargée."); return; }
+    if (!card.providerCardId) { Alert.alert(t("Carte indisponible", "البطاقة غير متاحة"), t("Cette carte ne peut pas encore être rechargée.", "لا يمكن شحن هذه البطاقة بعد.")); return; }
     topUp.mutate({ providerCardId: card.providerCardId, amountXaf: numericAmount, operator, idempotencyKey: `mobile-topup-${card.id}-${Date.now()}`, stepUpToken: token });
   };
   const requestSensitiveAction = async (action: SensitiveAction) => {
@@ -67,10 +68,10 @@ export default function CardsScreen() {
       const localPin = result.success ? await getStoredPin() : null;
       if (result.success && localPin) {
         try { const issued = await stepUp.mutateAsync({ action, pin: localPin, method: "biometric" }); finishSensitiveAction(action, issued.token); return; }
-        catch { Alert.alert("Authentification refusée", "Utilisez votre code PIN pour continuer."); }
+        catch { Alert.alert(t("Authentification refusée", "تم رفض المصادقة"), t("Utilisez votre code PIN pour continuer.", "استخدم رمز PIN للمتابعة.")); }
       }
     }
-    if (!(await hasPin())) { Alert.alert("Code PIN requis", "Configurez d’abord votre code PIN dans Sécurité pour continuer."); router.push("/security"); return; }
+    if (!(await hasPin())) { Alert.alert(t("Code PIN requis", "رمز PIN مطلوب"), t("Configurez d’abord votre code PIN dans Sécurité pour continuer.", "قم بإعداد رمز PIN أولاً من قسم الأمان للمتابعة.")); router.push("/security"); return; }
     setPendingStepUp(action); setPinValue(""); setPinPromptVisible(true);
   };
   const revealSensitive = async () => { setRevealed(false); await requestSensitiveAction("reveal_card"); };
@@ -84,23 +85,23 @@ export default function CardsScreen() {
   const renderKycGuard = () => <View style={{ backgroundColor: colors.surface, borderRadius: 20, padding: 21, borderWidth: 1, borderColor: colors.border, alignItems: "center" }}><View style={{ width: 58, height: 58, borderRadius: 20, backgroundColor: submission?.status === "rejected" ? colors.redSoft : colors.orangeSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name={submission?.status === "rejected" ? "alert-circle" : "shield-checkmark"} size={29} color={submission?.status === "rejected" ? colors.red : colors.orange} /></View><Text style={{ color: colors.text, fontSize: 19, fontWeight: "900", textAlign: "center", marginTop: 15 }}>{submission?.status === "rejected" ? "Votre KYC doit être resoumis" : "Validation KYC obligatoire"}</Text><Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20, textAlign: "center", marginTop: 8 }}>{submission?.status === "pending" ? "Votre dossier est en cours de vérification manuelle. La création et la recharge seront disponibles après validation." : submission?.status === "rejected" ? submission.rejectionReason || "Vérifiez vos documents et envoyez-les à nouveau." : "Complétez votre vérification d’identité avant de créer ou recharger une carte."}</Text><View style={{ width: "100%", marginTop: 19 }}><PrimaryButton icon="shield-checkmark-outline" onPress={() => router.push("/kyc")}>{submission?.status === "pending" ? "Voir le statut KYC" : "Compléter mon KYC"}</PrimaryButton></View></View>;
 
   const header = useMemo(() => {
-    if (activeView === "list") return { title: "Mes cartes", subtitle: "Gérez vos cartes virtuelles" };
-    if (activeView === "choose") return { title: "Créer une carte", subtitle: "Choisissez la formule qui vous convient" };
-    if (activeView === "summary") return { title: "Récapitulatif", subtitle: "Vérifiez avant de continuer" };
-    if (activeView === "details") return { title: "Détails de la carte", subtitle: `Carte virtuelle •••• ${card.last4}` };
-    if (activeView === "recharge" || activeView === "recharge-pending" || activeView === "recharge-success") return { title: "Recharger la carte", subtitle: "Airtel Money ou Moov Money" };
-    return { title: "Carte créée", subtitle: "Votre carte est prête" };
+    if (activeView === "list") return { title: t("Mes cartes", "بطاقاتي"), subtitle: t("Gérez vos cartes virtuelles", "إدارة بطاقاتك الافتراضية") };
+    if (activeView === "choose") return { title: t("Créer une carte", "إنشاء بطاقة"), subtitle: t("Choisissez la formule qui vous convient", "اختر العرض المناسب لك") };
+    if (activeView === "summary") return { title: t("Récapitulatif", "الملخص"), subtitle: t("Vérifiez avant de continuer", "تحقق قبل المتابعة") };
+    if (activeView === "details") return { title: t("Détails de la carte", "تفاصيل البطاقة"), subtitle: `${t("Carte virtuelle", "بطاقة افتراضية")} •••• ${card.last4}` };
+    if (activeView === "recharge" || activeView === "recharge-pending" || activeView === "recharge-success") return { title: t("Recharger la carte", "شحن البطاقة"), subtitle: "Airtel Money ou Moov Money" };
+    return { title: t("Carte créée", "تم إنشاء البطاقة"), subtitle: t("Votre carte est prête", "بطاقتك جاهزة") };
   }, [activeView, card.last4]);
 
   const renderList = () => (
     <>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}><Text style={{ color: colors.muted, fontSize: 12 }}>Vos cartes virtuelles</Text><Pill tone={submission?.kycTier === "advanced" ? "green" : submission?.kycTier === "standard" ? "blue" : "gray"}>{kycTierLabel(submission?.kycTier, language)}</Pill></View>{cards.length === 0 ? <View style={{ backgroundColor: colors.surface, borderRadius: 18, padding: 20, borderWidth: 1, borderColor: colors.border, alignItems: "center" }}><Ionicons name="card-outline" size={34} color={colors.muted} /><Text style={{ color: colors.text, fontSize: 16, fontWeight: "900", marginTop: 10 }}>Aucune carte persistée</Text><Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", marginTop: 6 }}>Créez votre première carte après validation de votre KYC.</Text></View> : <View style={{ gap: 12 }}>{cards.map((item) => <CardPreview key={item.id} card={item} onPress={() => { setSelectedCardId(item.id); setView("details"); }} onReveal={() => openCardAndReveal(item.id)} />)}</View>}
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}><Text style={{ color: colors.muted, fontSize: 12 }}>{t("Vos cartes virtuelles", "بطاقاتك الافتراضية")}</Text><Pill tone={submission?.kycTier === "advanced" ? "green" : submission?.kycTier === "standard" ? "blue" : "gray"}>{kycTierLabel(submission?.kycTier, language)}</Pill></View>{cards.length === 0 ? <View style={{ backgroundColor: colors.surface, borderRadius: 18, padding: 20, borderWidth: 1, borderColor: colors.border, alignItems: "center" }}><Ionicons name="card-outline" size={34} color={colors.muted} /><Text style={{ color: colors.text, fontSize: 16, fontWeight: "900", marginTop: 10 }}>{t("Aucune carte persistée", "لا توجد بطاقات محفوظة")}</Text><Text style={{ color: colors.muted, fontSize: 12, textAlign: "center", marginTop: 6 }}>{t("Créez votre première carte après validation de votre KYC.", "أنشئ بطاقتك الأولى بعد التحقق من هويتك.")}</Text></View> : <View style={{ gap: 12 }}>{cards.map((item) => <CardPreview key={item.id} card={item} onPress={() => { setSelectedCardId(item.id); setView("details"); }} onReveal={() => openCardAndReveal(item.id)} />)}</View>}
       <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
-        <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>Solde disponible</Text><Text style={{ color: colors.text, fontSize: 18, fontWeight: "900", marginTop: 5 }}>{formatCfa(card.balance)}</Text></View>
-        <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>Statut</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: card.status === "active" ? colors.green : colors.red }} /><Text style={{ color: colors.text, fontSize: 14, fontWeight: "800" }}>{card.status === "active" ? "Active" : "Gelée"}</Text></View></View>
+        <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>{t("Solde disponible", "الرصيد المتاح")}</Text><Text style={{ color: colors.text, fontSize: 18, fontWeight: "900", marginTop: 5 }}>{formatCfa(card.balance)}</Text></View>
+        <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 17, padding: 15, borderWidth: 1, borderColor: colors.border }}><Text style={{ color: colors.muted, fontSize: 11 }}>{t("Statut", "الحالة")}</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: card.status === "active" ? colors.green : colors.red }} /><Text style={{ color: colors.text, fontSize: 14, fontWeight: "800" }}>{card.status === "active" ? t("Active", "نشطة") : t("Gelée", "مجمدة")}</Text></View></View>
       </View>
-      <View style={{ marginTop: 26 }}><SectionTitle title="Actions" /><View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border }}><MenuAction icon="add-circle-outline" title="Recharger ma carte" subtitle="Frais transparents de 3 %" onPress={() => setView("recharge")} /><MenuAction icon={card.status === "active" ? "snow-outline" : "sunny-outline"} title={card.status === "active" ? "Geler la carte" : "Dégeler la carte"} subtitle={card.status === "active" ? "Bloquer temporairement les paiements" : "Réactiver les paiements"} onPress={toggleCardStatus} /><MenuAction icon="eye-outline" title="Voir les informations sécurisées" subtitle="Numéro complet et CVV temporairement" onPress={() => { setRevealed(false); setView("details"); }} last /></View></View>
-      <View style={{ marginTop: 24 }}><SecondaryButton icon="add" onPress={() => { setSelectedType("Standard"); setView("choose"); }}>Créer une autre carte</SecondaryButton></View>
+      <View style={{ marginTop: 26 }}><SectionTitle title={t("Actions", "الإجراءات")} /><View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border }}><MenuAction icon="add-circle-outline" title={t("Recharger ma carte", "شحن بطاقتي")} subtitle={t("Frais transparents de 3 %", "رسوم واضحة بنسبة 3٪")} onPress={() => setView("recharge")} /><MenuAction icon={card.status === "active" ? "snow-outline" : "sunny-outline"} title={card.status === "active" ? t("Geler la carte", "تجميد البطاقة") : t("Dégeler la carte", "إلغاء تجميد البطاقة")} subtitle={card.status === "active" ? t("Bloquer temporairement les paiements", "حظر المدفوعات مؤقتاً") : t("Réactiver les paiements", "إعادة تفعيل المدفوعات")} onPress={toggleCardStatus} /><MenuAction icon="eye-outline" title={t("Voir les informations sécurisées", "عرض المعلومات الآمنة")} subtitle={t("Numéro complet et CVV temporairement", "الرقم الكامل وCVV مؤقتاً")} onPress={() => { setRevealed(false); setView("details"); }} last /></View></View>
+      <View style={{ marginTop: 24 }}><SecondaryButton icon="add" onPress={() => { setSelectedType("Standard"); setView("choose"); }}>{t("Créer une autre carte", "إنشاء بطاقة أخرى")}</SecondaryButton></View>
     </>
   );
 
@@ -129,7 +130,7 @@ export default function CardsScreen() {
   const renderDetails = () => (
     <>
       <CardPreview card={card} sensitiveVisible={revealed && seconds > 0} onReveal={revealSensitive} />
-      <View style={{ marginTop: 20 }}><SecondaryButton icon={card.status === "active" ? "snow-outline" : "sunny-outline"} onPress={toggleCardStatus}>{card.status === "active" ? "Geler la carte" : "Dégeler la carte"}</SecondaryButton></View>
+      <View style={{ marginTop: 20 }}><SecondaryButton icon={card.status === "active" ? "snow-outline" : "sunny-outline"} onPress={toggleCardStatus}>{card.status === "active" ? t("Geler la carte", "تجميد البطاقة") : t("Dégeler la carte", "إلغاء تجميد البطاقة")}</SecondaryButton></View>
       <View style={{ marginTop: 24 }}><SectionTitle title="Transactions de cette carte" /><View style={{ backgroundColor: colors.surface, borderRadius: 18, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border }}>{cardTransactions.data?.slice(0, 3).map((tx, index, items) => <Pressable key={tx.id} onPress={() => router.push({ pathname: "/transaction", params: { id: String(tx.id) } })} style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 13, borderBottomWidth: index === items.length - 1 ? 0 : 1, borderBottomColor: colors.border }, pressed && styles.pressed]}><View style={{ flex: 1 }}><Text style={{ color: colors.text, fontSize: 13, fontWeight: "800" }}>Recharge {tx.operator}</Text><Text style={{ color: colors.muted, fontSize: 11, marginTop: 3 }}>{formatTransactionDate(tx.createdAt)}</Text></View><Text style={{ color: colors.green, fontSize: 12, fontWeight: "900" }}>+{formatCfa(tx.amountXaf)}</Text></Pressable>)}{!cardTransactions.data?.length && <Text style={{ color: colors.muted, fontSize: 12, paddingVertical: 16 }}>Aucune recharge enregistrée.</Text>}</View></View>
     </>
   );

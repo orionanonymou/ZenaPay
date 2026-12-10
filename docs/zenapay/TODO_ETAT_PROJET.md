@@ -20,6 +20,8 @@
 - Traduction bilingue FR/AR du dashboard admin et des écrans admin Utilisateurs et Cartes, avec conservation des statuts et identifiants internes.
 - Traduction bilingue FR/AR de la connexion admin et du catalogue admin, avec libellés de sécurité, durées et champs FCFA localisés.
 - FAQ du support affichée en français ou en arabe selon la locale active.
+- Vérification visuelle web en français et en arabe sur Accueil, Profil, Langue, Activité et Cartes, avec contrôle de l’ordre RTL et de la lisibilité des montants FCFA, OTP potentiels et numéros masqués.
+- Correction des libellés restés français sur l’accueil et la liste Cartes après basculement en arabe.
 - Sélection de la langue du payload OTP selon la préférence locale.
 - Tests : TypeScript, Vitest, build et vérification des migrations Supabase.
 
@@ -30,10 +32,10 @@ Le dernier lot traduit aussi la connexion admin, le catalogue admin et les FAQ d
 ## TODO technique restant
 
 1. Poursuivre l’audit des textes français codés en dur dans les écrans secondaires et le panel admin.
-2. Vérifier visuellement les écrans secondaires déjà bilingues `auth/profile`, `language`, `profile-edit`, `support` et `technical` sur web et appareils mobiles.
+2. Vérifier visuellement les écrans secondaires déjà bilingues `auth/profile`, `language`, `profile-edit`, `support` et `technical` sur appareils mobiles Android et iOS.
 3. Ajouter des clés de traduction partagées plutôt que des appels `useT` isolés lorsque le volume augmentera.
 4. Ajouter des tests dédiés au changement de locale, au rendu des descriptions de plans et aux libellés KYC.
-5. Tester visuellement le RTL sur Android, iOS et web avec les champs téléphone, OTP, PIN, FCFA et cartes masquées.
+5. Tester visuellement le RTL sur Android et iOS avec les champs téléphone, OTP, PIN, FCFA et cartes masquées ; le contrôle web des écrans utilisateurs principaux est réalisé.
 6. Raccorder un véritable fournisseur WhatsApp Business ou une Edge Function testée ; le payload template actuel ne constitue pas cette intégration.
 7. Raccorder et tester le fournisseur de cartes tiers réel avant toute annonce de mise en production.
 8. Effectuer une revue de sécurité avant ouverture pilote : secrets, stockage, journaux, limites et reprise d’incident.
