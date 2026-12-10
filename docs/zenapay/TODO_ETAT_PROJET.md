@@ -22,6 +22,7 @@
 - FAQ du support affichée en français ou en arabe selon la locale active.
 - Vérification visuelle web en français et en arabe sur Accueil, Profil, Langue, Activité et Cartes, avec contrôle de l’ordre RTL et de la lisibilité des montants FCFA, OTP potentiels et numéros masqués.
 - Correction des libellés restés français sur l’accueil et la liste Cartes après basculement en arabe.
+- Localisation FR/AR de l’écran de connexion utilisateur, de ses alertes, de son parcours PIN et de son accès biométrique.
 - Sélection de la langue du payload OTP selon la préférence locale.
 - Tests : TypeScript, Vitest, build et vérification des migrations Supabase.
 
@@ -32,7 +33,7 @@ Le dernier lot traduit aussi la connexion admin, le catalogue admin et les FAQ d
 ## TODO technique restant
 
 1. Poursuivre l’audit des textes français codés en dur dans les écrans secondaires et le panel admin.
-2. Vérifier visuellement les écrans secondaires déjà bilingues `auth/profile`, `language`, `profile-edit`, `support` et `technical` sur appareils mobiles Android et iOS.
+2. Vérifier visuellement les écrans secondaires déjà bilingues `auth/profile`, `language`, `profile-edit`, `support`, `technical` et `auth/login` sur appareils mobiles Android et iOS.
 3. Ajouter des clés de traduction partagées plutôt que des appels `useT` isolés lorsque le volume augmentera.
 4. Ajouter des tests dédiés au changement de locale, au rendu des descriptions de plans et aux libellés KYC.
 5. Tester visuellement le RTL sur Android et iOS avec les champs téléphone, OTP, PIN, FCFA et cartes masquées ; le contrôle web des écrans utilisateurs principaux est réalisé.
