@@ -1,0 +1,8 @@
+flowchart LR
+  U[Utilisateur mobile] --> A[Expo / React Native]
+  A --> API[Express + tRPC]
+  API --> DB[(Supabase PostgreSQL)]
+  API --> ST[(Storage privé kyc-documents)]
+  API --> P[Provider cartes tiers]
+  ADMIN[Panel admin web] --> API
+  API --> AUDIT[Audits sécurité et décisions KYC]

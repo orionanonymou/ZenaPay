@@ -1,0 +1,9 @@
+flowchart TD
+  S[Numéro +235 saisi] --> L{Téléphone connu ?}
+  L -- Non --> O[OTP dans la langue préférée] --> C[Création du compte]
+  L -- Oui --> P[PIN à 4 chiffres] --> V[Connexion]
+  P --> B{Biométrie activée ?}
+  B -- Oui --> BV[Biométrie locale] --> V
+  B -- Non --> V
+  C --> K[Définition du PIN]
+  K --> V

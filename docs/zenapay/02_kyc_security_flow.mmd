@@ -1,0 +1,15 @@
+sequenceDiagram
+  participant U as Utilisateur
+  participant App as Application
+  participant API as Backend
+  participant S as Supabase Storage
+  participant Admin as Administrateur
+  U->>App: Saisit identité et prend les photos
+  App->>API: Soumet le dossier
+  API->>S: Stocke les documents dans un bucket privé
+  API-->>Admin: Dossier pending et audit
+  Admin->>API: Approuve ou rejette avec motif
+  API->>API: Met à jour le niveau KYC
+  API-->>U: Statut et motif éventuel
+  Admin->>API: Demande une URL signée courte
+  API->>S: Génère l’accès contrôlé
