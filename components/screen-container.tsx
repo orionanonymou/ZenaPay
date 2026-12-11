@@ -2,6 +2,7 @@ import { View, type ViewProps } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import { cn } from "@/lib/utils";
+import { StaggeredEntrance } from "@/components/tchadpay-ui";
 
 export interface ScreenContainerProps extends ViewProps {
   /**
@@ -61,7 +62,9 @@ export function ScreenContainer({
         className={cn("flex-1", safeAreaClassName)}
         style={style}
       >
-        <View className={cn("flex-1", className)}>{children}</View>
+        <StaggeredEntrance style={{ flex: 1 }}>
+          <View className={cn("flex-1", className)}>{children}</View>
+        </StaggeredEntrance>
       </SafeAreaView>
     </View>
   );

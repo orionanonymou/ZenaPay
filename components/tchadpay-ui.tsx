@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import { PropsWithChildren, ReactNode } from "react";
-import { Image, ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from "react-native-reanimated";
+import { PropsWithChildren, ReactNode, useEffect } from "react";
+import { Image, ImageBackground, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle, type PressableProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { VirtualCard } from "@/lib/tchadpay-data";
@@ -10,6 +12,57 @@ import { colors } from "@/lib/tchadpay-theme";
 import { useT } from "@/lib/app-preferences";
 
 export { colors } from "@/lib/tchadpay-theme";
+
+function triggerLightHaptic() {
+  if (Platform.OS !== "web") {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+  }
+}
+
+/** Press feedback shared by cards, actions, filters and controls across mobile and web. */
+export function MotionPressable({ children, onPressIn, onPressOut, style, haptic = true, scale = 0.975, ...props }: PressableProps & { haptic?: boolean; scale?: number }) {
+  const pressed = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressed.value }] }));
+
+  return (
+    <Animated.View style={animatedStyle}>
+      <Pressable
+        {...props}
+        style={style}
+        onPressIn={(event) => {
+          pressed.value = withSpring(scale, { damping: 16, stiffness: 300, mass: 0.5 });
+          if (haptic) triggerLightHaptic();
+          onPressIn?.(event);
+        }}
+        onPressOut={(event) => {
+          pressed.value = withSpring(1, { damping: 15, stiffness: 280, mass: 0.5 });
+          onPressOut?.(event);
+        }}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** A small, deterministic entrance used for the main content blocks of each screen. */
+export function StaggeredEntrance({ children, delay = 0, distance = 12, style }: PropsWithChildren<{ delay?: number; distance?: number; style?: StyleProp<ViewStyle> }>) {
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.value = withDelay(delay, withTiming(1, { duration: 420 }));
+  }, [delay, progress]);
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: 0.98 + progress.value * 0.02, transform: [{ translateY: (1 - progress.value) * distance }] }));
+  return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>;
+}
+
+export function GlowAccent({ color = colors.orange }: { color?: string }) {
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.value = withRepeat(withTiming(1, { duration: 1800 }), -1, true);
+  }, [progress]);
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: 0.04 + progress.value * 0.06, transform: [{ scale: 0.9 + progress.value * 0.16 }] }));
+  return <Animated.View pointerEvents="none" style={[styles.glowAccent, { backgroundColor: color }, animatedStyle]} />;
+}
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
@@ -27,9 +80,9 @@ export function AppHeader({ title, subtitle, back = false, right, onBack }: { ti
     <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) + 6 }]}>
       <View style={styles.headerLeft}>
         {back ? (
-          <Pressable onPress={onBack ?? (() => router.back())} style={styles.backButton} accessibilityLabel="Retour">
+          <MotionPressable onPress={onBack ?? (() => router.back())} style={styles.backButton} accessibilityLabel="Retour" accessibilityRole="button">
             <Ionicons name="arrow-back" size={22} color={colors.text} />
-          </Pressable>
+          </MotionPressable>
         ) : <BrandMark compact />}
         <View>
           <Text style={styles.headerTitle}>{title}</Text>
@@ -43,10 +96,10 @@ export function AppHeader({ title, subtitle, back = false, right, onBack }: { ti
 
 export function IconButton({ icon, onPress, badge }: { icon: keyof typeof Ionicons.glyphMap; onPress?: () => void; badge?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={styles.iconButton} accessibilityRole="button">
+    <MotionPressable onPress={onPress} style={styles.iconButton} accessibilityRole="button">
       <Ionicons name={icon} size={20} color={colors.text} />
       {badge && <View style={styles.notificationDot} />}
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -54,26 +107,26 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
   return (
     <View style={styles.sectionTitleRow}>
       <Text style={styles.sectionTitle}>{title}</Text>
-      {action ? <Pressable onPress={onAction}><Text style={styles.sectionAction}>{action}</Text></Pressable> : null}
+      {action ? <MotionPressable onPress={onAction} haptic={false}><Text style={styles.sectionAction}>{action}</Text></MotionPressable> : null}
     </View>
   );
 }
 
 export function PrimaryButton({ children, onPress, icon, disabled = false }: PropsWithChildren<{ onPress?: () => void; icon?: keyof typeof Ionicons.glyphMap; disabled?: boolean }>) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.primaryButton, disabled && styles.disabledButton, pressed && styles.pressed]}>
+    <MotionPressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.primaryButton, disabled && styles.disabledButton, pressed && styles.pressed]}>
       {icon ? <Ionicons name={icon} size={19} color={colors.white} /> : null}
       <Text style={styles.primaryButtonText}>{children}</Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
 export function SecondaryButton({ children, onPress, icon }: PropsWithChildren<{ onPress?: () => void; icon?: keyof typeof Ionicons.glyphMap }>) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
+    <MotionPressable onPress={onPress} style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
       {icon ? <Ionicons name={icon} size={18} color={colors.blue} /> : null}
       <Text style={styles.secondaryButtonText}>{children}</Text>
-    </Pressable>
+    </MotionPressable>
   );
 }
 
@@ -81,7 +134,7 @@ export function BalanceCard({ balance, card, onPress }: { balance: number; card:
   const t = useT();
   const statusLabel = card.status === "active" ? t("Active", "نشطة") : t("Gelée", "مجمدة");
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.balanceCard, pressed && styles.cardPressed]}>
+    <MotionPressable onPress={onPress} style={({ pressed }) => [styles.balanceCard, pressed && styles.cardPressed]}>
       <View style={styles.balanceTopRow}>
         <View>
           <Text style={styles.balanceLabel}>{t("Solde disponible", "الرصيد المتاح")}</Text>
@@ -91,24 +144,27 @@ export function BalanceCard({ balance, card, onPress }: { balance: number; card:
       </View>
       <View style={styles.cardDivider} />
       <View style={styles.cardBottomRow}>
-        <View><Text style={styles.cardMiniLabel}>Carte {card.type}</Text><Text style={styles.cardNumber}>•••• {card.last4}</Text></View>
+        <View><Text style={styles.cardMiniLabel}>{t("Carte", "بطاقة")} {card.type}</Text><Text style={styles.cardNumber}>•••• {card.last4}</Text></View>
         <View style={styles.cardStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.orange : colors.red }]} /><Text style={styles.cardMiniLabel}>{statusLabel}</Text></View>
       </View>
+      <GlowAccent />
       <View style={styles.cardPatternOne} /><View style={styles.cardPatternTwo} />
-    </Pressable>
+    </MotionPressable>
   );
 }
 
 export function CardPreview({ card, onPress, onReveal, sensitiveVisible = false }: { card: VirtualCard; onPress?: () => void; onReveal?: () => void; sensitiveVisible?: boolean }) {
+  const t = useT();
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.previewCard, card.status === "frozen" && styles.previewFrozen, pressed && styles.cardPressed]}>
+    <MotionPressable onPress={onPress} style={({ pressed }) => [styles.previewCard, card.status === "frozen" && styles.previewFrozen, pressed && styles.cardPressed]}>
       <ImageBackground source={card.type === "Express" ? require("@/assets/zenapay/card-express.jpeg") : require("@/assets/zenapay/card-standard.jpeg")} resizeMode="cover" style={styles.referenceCardArt} imageStyle={styles.referenceCardImage}><View style={styles.referenceCardWash} /></ImageBackground>
-      <View style={styles.previewHeader}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Image source={require("@/assets/zenapay/logo-mark.jpeg")} style={styles.cardLogo} /><View><Text style={styles.previewBank}>ZenaPay</Text><Text style={styles.previewTagline}>SIMPLE. SÉCURISÉ. SANS FRONTIÈRES.</Text></View></View><Text style={styles.previewVisa}>VISA</Text></View>
+      <View style={styles.previewHeader}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Image source={require("@/assets/zenapay/logo-mark.jpeg")} style={styles.cardLogo} /><View><Text style={styles.previewBank}>ZenaPay</Text><Text style={styles.previewTagline}>{t("SIMPLE. SÉCURISÉ. SANS FRONTIÈRES.", "بسيط. آمن. بلا حدود.")}</Text></View></View><View style={styles.previewNetwork}><Text style={styles.previewVisa}>VISA</Text><Text style={styles.previewDuration}>{card.type === "Express" ? t("1 MOIS", "شهر واحد") : t("3 MOIS", "3 أشهر")}</Text></View></View>
+      <View style={styles.previewChipRow}><View style={styles.previewChip}><View style={styles.chipLine} /><View style={styles.chipLine} /><View style={styles.chipLine} /></View><Ionicons name="wifi" size={25} color={colors.blue} style={{ transform: [{ rotate: "90deg" }] }} /></View>
       <Text style={styles.previewHolder}>{card.holder}</Text>
-      <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>{sensitiveVisible ? `0000-0000-0000-${card.last4}` : `••••-••••-••••-${card.last4}`}</Text><Pressable onPress={(event) => { event.stopPropagation(); onReveal?.(); }} hitSlop={10} accessibilityLabel="Afficher les informations sensibles"><Ionicons name={sensitiveVisible ? "eye-off-outline" : "eye-outline"} size={27} color={colors.blue} /></Pressable></View>
-      <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>EXPIRE LE</Text><Text style={styles.previewMeta}>{sensitiveVisible ? card.expiry : card.expiry}</Text></View><View><Text style={styles.previewLabel}>CVV</Text><Text style={styles.previewMeta}>{sensitiveVisible ? "328" : "XXX"}</Text></View><View style={styles.previewStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.green : colors.red }]} /><Text style={styles.previewMeta}>{card.status === "active" ? "Active" : "Gelée"}</Text></View></View>
-      {card.status === "frozen" ? <View style={styles.frozenOverlay}><Ionicons name="snow" size={18} color={colors.blue} /><Text style={styles.frozenText}>Carte gelée</Text></View> : null}
-    </Pressable>
+      <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>{sensitiveVisible ? `0000-0000-0000-${card.last4}` : `••••-••••-••••-${card.last4}`}</Text><MotionPressable onPress={(event) => { event.stopPropagation(); onReveal?.(); }} haptic scale={0.9} hitSlop={10} accessibilityLabel={t("Afficher les informations sensibles", "عرض المعلومات الحساسة")}><Ionicons name={sensitiveVisible ? "eye-off-outline" : "eye-outline"} size={27} color={colors.blue} /></MotionPressable></View>
+      <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>{t("EXPIRE LE", "ينتهي في")}</Text><Text style={styles.previewMeta}>{card.expiry}</Text></View><View><Text style={styles.previewLabel}>CVV</Text><Text style={styles.previewMeta}>{sensitiveVisible ? "328" : "XXX"}</Text></View><View style={styles.previewStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.green : colors.red }]} /><Text style={styles.previewMeta}>{card.status === "active" ? t("Active", "نشطة") : t("Gelée", "مجمدة")}</Text></View></View>
+      {card.status === "frozen" ? <View style={styles.frozenOverlay}><Ionicons name="snow" size={18} color={colors.blue} /><Text style={styles.frozenText}>{t("Carte gelée", "بطاقة مجمدة")}</Text></View> : null}
+    </MotionPressable>
   );
 }
 
@@ -120,11 +176,11 @@ export function Pill({ children, tone = "blue" }: PropsWithChildren<{ tone?: "bl
 
 export function ActionTile({ icon, label, tint, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; tint: "blue" | "orange"; onPress?: () => void }) {
   const color = tint === "orange" ? colors.orange : colors.blue;
-  return <Pressable onPress={onPress} style={({ pressed }) => [styles.actionTile, pressed && styles.pressed]}><View style={[styles.actionIcon, { backgroundColor: tint === "orange" ? colors.orangeSoft : colors.blueSoft }]}><Ionicons name={icon} size={20} color={color} /></View><Text style={styles.actionLabel}>{label}</Text></Pressable>;
+  return <MotionPressable onPress={onPress} style={({ pressed }) => [styles.actionTile, pressed && styles.pressed]}><View style={[styles.actionIcon, { backgroundColor: tint === "orange" ? colors.orangeSoft : colors.blueSoft }]}><Ionicons name={icon} size={20} color={color} /></View><Text style={styles.actionLabel}>{label}</Text></MotionPressable>;
 }
 
 export function InfoRow({ icon, label, value, onPress, danger = false, last = false }: { icon: keyof typeof Ionicons.glyphMap; label: string; value?: string; onPress?: () => void; danger?: boolean; last?: boolean }) {
-  return <Pressable onPress={onPress} style={({ pressed }) => [styles.infoRow, last && { borderBottomWidth: 0 }, pressed && styles.pressed]}><View style={[styles.infoIcon, { backgroundColor: danger ? colors.redSoft : colors.blueSoft }]}><Ionicons name={icon} size={18} color={danger ? colors.red : colors.blue} /></View><View style={styles.infoBody}><Text style={[styles.infoLabel, danger && { color: colors.red }]}>{label}</Text>{value ? <Text style={styles.infoValue}>{value}</Text> : null}</View><Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>;
+  return <MotionPressable onPress={onPress} style={({ pressed }) => [styles.infoRow, last && { borderBottomWidth: 0 }, pressed && styles.pressed]}><View style={[styles.infoIcon, { backgroundColor: danger ? colors.redSoft : colors.blueSoft }]}><Ionicons name={icon} size={18} color={danger ? colors.red : colors.blue} /></View><View style={styles.infoBody}><Text style={[styles.infoLabel, danger && { color: colors.red }]}>{label}</Text>{value ? <Text style={styles.infoValue}>{value}</Text> : null}</View><Ionicons name="chevron-forward" size={18} color={colors.muted} /></MotionPressable>;
 }
 
 export const styles = StyleSheet.create({
@@ -144,10 +200,10 @@ export const styles = StyleSheet.create({
   sectionTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 13 },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "800" },
   sectionAction: { color: colors.blue, fontSize: 13, fontWeight: "700" },
-  primaryButton: { height: 52, borderRadius: 17, backgroundColor: colors.blue, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 20 },
-  primaryButtonText: { color: colors.white, fontSize: 15, fontWeight: "800" },
-  secondaryButton: { height: 52, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 20 },
-  secondaryButtonText: { color: colors.blue, fontSize: 15, fontWeight: "800" },
+  primaryButton: { minHeight: 52, borderRadius: 17, backgroundColor: colors.blue, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 20 },
+  primaryButtonText: { color: colors.white, fontSize: 15, fontWeight: "800", textAlign: "center", flexShrink: 1 },
+  secondaryButton: { minHeight: 52, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 20 },
+  secondaryButtonText: { color: colors.blue, fontSize: 15, fontWeight: "800", textAlign: "center", flexShrink: 1 },
   disabledButton: { opacity: 0.45 },
   pressed: { opacity: 0.78 },
   balanceCard: { overflow: "hidden", backgroundColor: colors.navy, minHeight: 190, borderRadius: 25, padding: 22, position: "relative" },
@@ -165,7 +221,8 @@ export const styles = StyleSheet.create({
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   cardPatternOne: { position: "absolute", width: 145, height: 145, borderRadius: 100, borderWidth: 1, borderColor: "rgba(244,163,64,0.28)", right: -45, top: -50 },
   cardPatternTwo: { position: "absolute", width: 100, height: 100, borderRadius: 100, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", right: 10, top: -14 },
-  previewCard: { minHeight: 212, borderRadius: 24, padding: 20, backgroundColor: "#EEF0F2", borderWidth: 1, borderColor: "#D7DCE2", position: "relative", overflow: "hidden" },
+  glowAccent: { position: "absolute", width: 118, height: 118, borderRadius: 59, right: -18, bottom: -42 },
+  previewCard: { minHeight: 238, borderRadius: 24, padding: 20, backgroundColor: "#EEF0F2", borderWidth: 1, borderColor: "#D7DCE2", position: "relative", overflow: "hidden" },
   referenceCardArt: { ...StyleSheet.absoluteFill, opacity: 0.28 },
   referenceCardImage: { borderRadius: 24 },
   referenceCardWash: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(255,255,255,0.72)" },
@@ -174,10 +231,15 @@ export const styles = StyleSheet.create({
   previewHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   previewBank: { color: colors.blue, fontSize: 18, fontWeight: "900", letterSpacing: 1.1 },
   previewTagline: { color: "#71809B", fontSize: 7, fontWeight: "800", letterSpacing: 0.7, marginTop: 2 },
+  previewNetwork: { alignItems: "flex-end", gap: 1 },
   previewVisa: { color: colors.blue, fontSize: 30, fontWeight: "900", fontStyle: "italic", letterSpacing: -1 },
-  previewNumberRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 25 },
+  previewDuration: { color: colors.orange, fontSize: 8, fontWeight: "900", letterSpacing: 0.8 },
+  previewChipRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 18 },
+  previewChip: { width: 42, height: 31, borderRadius: 7, backgroundColor: "#D7B471", borderWidth: 1, borderColor: "#B68F4A", justifyContent: "space-evenly", paddingVertical: 5 },
+  chipLine: { height: 1, backgroundColor: "#B68F4A", width: "75%", alignSelf: "center" },
+  previewNumberRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 15 },
   previewNumber: { color: colors.blue, fontSize: 20, fontWeight: "800", letterSpacing: 1.2 },
-  previewBottom: { flexDirection: "row", alignItems: "flex-end", gap: 25, marginTop: 25 },
+  previewBottom: { flexDirection: "row", alignItems: "flex-end", gap: 25, marginTop: 16 },
   previewLabel: { color: "#7E8DAA", fontSize: 8, fontWeight: "800", letterSpacing: 0.8 },
   previewHolder: { color: colors.blue, fontSize: 16, fontWeight: "700", marginTop: 9, letterSpacing: 0.5 },
   previewMeta: { color: "#7E8DAA", fontSize: 13, fontWeight: "800", marginTop: 5 },

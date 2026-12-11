@@ -85,11 +85,9 @@ Les documents utilisent Times New Roman 14 pt, interligne 1,5, texte justifié e
 - Les écrans admin protégés par session (`/admin`, Utilisateurs, Cartes, Catalogue et KYC avec données) n’ont pas pu être validés avec une session admin interactive dans la capture directe ; la connexion et la 2FA sont validées visuellement, mais le parcours authentifié doit encore être testé avec un compte de test.
 - Le basculement arabe interactif n’a pas été rejoué sur chaque route pendant cette passe sans navigateur interactif ; les traductions, la direction racine et les contraintes LTR des valeurs sensibles ont été vérifiées dans le code. Une passe interactive FR→AR sur web puis sur appareils reste nécessaire avant de déclarer l’exigence « 100 % » satisfaite.
 
-## Point d’arrêt enregistré — 11 décembre 2026
+## Refonte UI/UX premium — premier lot livré — 11 décembre 2026
 
-Le développement est volontairement arrêté après le commit `a9f1fba` (`audit: complete bilingual screen review`), poussé sur `origin/main`. Le lot d’audit multilingue est validé par TypeScript, tests, build et captures Web isolées. Aucune modification supplémentaire n’est en attente dans le dépôt.
-
-La prochaine demande planifiée est la refonte **UI/UX premium et motion design** de l’ensemble de ZenaPay, d’après le fichier `pasted_content_2.txt` fourni par le porteur du projet. Cette étape devra rester strictement visuelle et préserver :
+La refonte UI/UX premium et motion design a commencé à partir du brief `pasted_content_2.txt`. Ce premier lot reste strictement visuel et préserve :
 
 - les couleurs et la structure fonctionnelle existantes ;
 - les requêtes, endpoints, authentification téléphone/OTP/PIN/biométrie, KYC, cartes, Supabase et administration ;
@@ -97,4 +95,10 @@ La prochaine demande planifiée est la refonte **UI/UX premium et motion design*
 - le multilingue français/arabe, la direction LTR/RTL et la lisibilité des données sensibles ;
 - les badges KYC dynamiques, les cartes Express/Standard et les informations masquées/révélables.
 
-Le périmètre UI prévu comprend les cartes modulaires, les entrées étagées, transitions spring, shimmer/glow subtils, compression au toucher et retours haptiques, sans démarrer cette refonte avant la prochaine instruction explicite.
+Le lot livré comprend `MotionPressable` et `StaggeredEntrance` dans `components/tchadpay-ui.tsx`, avec compression spring et retour haptique natif ; une lueur animée discrète utilise les couleurs existantes. Les boutons, cartes, filtres, lignes, tutoriels, écrans d’authentification, écrans KYC et actions admin qui utilisaient encore `Pressable` réutilisent désormais cette fondation. La barre mobile est flottante, arrondie et dispose d’un indicateur d’onglet actif animé. Les cartes virtuelles affichent également les éléments visuels de marque, puce, sans-contact et durée sans modifier les données métier.
+
+Le premier rendu de chaque écran reste visible immédiatement ; l’entrée progressive utilise seulement une légère translation et un fondu de faible amplitude pour rester fiable sur React Native Web et dans les captures automatisées. Le padding inférieur des onglets a été augmenté pour éviter que les derniers éléments passent sous la barre flottante.
+
+Validations du lot : `pnpm check`, `pnpm test` (30 réussis, 1 ignoré), `pnpm build`, `git diff --check`, captures Web mobiles 375×812 et desktop 1280×800 sur l’accueil, l’activité, le support et la connexion admin. Aucun débordement visible n’a été observé dans les captures contrôlées. Les tests natifs Android/iOS et le parcours admin authentifié réel restent à effectuer selon les limites déjà documentées.
+
+La suite de la refonte doit poursuivre par lots visuels sur les écrans Cartes, Profil, Tutoriels, Auth/KYC et les vues admin, avec des animations locales supplémentaires pour les modales, tiroirs et changements d’état, sans toucher aux requêtes, endpoints, rôles, règles de sécurité ou au multilingue FR/AR.
