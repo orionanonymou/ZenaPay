@@ -50,3 +50,37 @@ Le dernier lot traduit aussi la connexion admin, le catalogue admin et les FAQ d
 - Diagrammes d’architecture, d’authentification, de KYC et de contrôles de sécurité.
 
 Les documents utilisent Times New Roman 14 pt, interligne 1,5, texte justifié et une structure inspirée des sommaires fournis.
+
+## Audit multilingue et visuel — 11 décembre 2026
+
+### Écrans contrôlés
+
+- Onglets utilisateur : Accueil, Cartes, Activité, Profil et Tutoriels.
+- Préférences et services : Langue, Profil, Support, Notifications, Packs, Sécurité et écrans techniques.
+- Authentification et onboarding : connexion téléphone/PIN, OTP, complément de profil et parcours KYC.
+- Transactions : détail d’opération, affichage des montants entrants/sortants, références et actions PDF.
+- Administration : connexion, 2FA et revue KYC ; les écrans Dashboard, Utilisateurs, Cartes et Catalogue avaient déjà été contrôlés dans le lot précédent.
+
+### Défauts corrigés pendant l’audit
+
+- Tutoriels : traduction FR/AR des titres, descriptions, étapes, appels à l’aide et bouton d’accès aux cartes ; les descriptions arabes sont séparées des données de démonstration françaises.
+- 2FA admin : traduction FR/AR complète et champ de code conservé en direction LTR pour garantir la lisibilité des six chiffres.
+- KYC utilisateur : traduction des libellés civils, adresses, documents, choix de genre/statut matrimonial, alertes, prises de vue, statuts et boutons ; les valeurs internes restent inchangées.
+- Packs : traduction des titres d’état, récapitulatif, total, paiement, contenus des offres et messages de confirmation.
+- Détail d’opération : traduction des libellés de détail, alertes de partage PDF et messages d’erreur ; les références, montants FCFA et signes +/− restent lisibles.
+- Revue KYC admin : traduction des filtres, états, actions, détails du dossier, historique et messages de décision, sans modifier les statuts ni identifiants serveur.
+
+### Résultats de validation
+
+- `pnpm check` : réussi.
+- `pnpm test` : 30 tests réussis, 1 ignoré.
+- `pnpm build` : réussi.
+- `git diff --check` : réussi.
+- Captures Web isolées validées en 375×812 pour KYC, Transaction, Packs, Tutoriels, Support et écran technique ; captures desktop 1280×800 validées pour connexion admin et 2FA. Aucun débordement visible dans ces captures françaises.
+- Les textes et la direction arabes ont été vérifiés statiquement sur toutes les routes fonctionnelles ; les écrans principaux avaient également été vérifiés visuellement en arabe dans le lot précédent.
+
+### Limites restantes de l’audit
+
+- Aucun appareil Android, iOS ou émulateur n’est disponible dans cette session : l’audit natif RTL/LTR, clavier, caméra, biométrie et safe areas reste explicitement non validé.
+- Les écrans admin protégés par session (`/admin`, Utilisateurs, Cartes, Catalogue et KYC avec données) n’ont pas pu être validés avec une session admin interactive dans la capture directe ; la connexion et la 2FA sont validées visuellement, mais le parcours authentifié doit encore être testé avec un compte de test.
+- Le basculement arabe interactif n’a pas été rejoué sur chaque route pendant cette passe sans navigateur interactif ; les traductions, la direction racine et les contraintes LTR des valeurs sensibles ont été vérifiées dans le code. Une passe interactive FR→AR sur web puis sur appareils reste nécessaire avant de déclarer l’exigence « 100 % » satisfaite.
