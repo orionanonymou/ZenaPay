@@ -84,3 +84,17 @@ Les documents utilisent Times New Roman 14 pt, interligne 1,5, texte justifié e
 - Aucun appareil Android, iOS ou émulateur n’est disponible dans cette session : l’audit natif RTL/LTR, clavier, caméra, biométrie et safe areas reste explicitement non validé.
 - Les écrans admin protégés par session (`/admin`, Utilisateurs, Cartes, Catalogue et KYC avec données) n’ont pas pu être validés avec une session admin interactive dans la capture directe ; la connexion et la 2FA sont validées visuellement, mais le parcours authentifié doit encore être testé avec un compte de test.
 - Le basculement arabe interactif n’a pas été rejoué sur chaque route pendant cette passe sans navigateur interactif ; les traductions, la direction racine et les contraintes LTR des valeurs sensibles ont été vérifiées dans le code. Une passe interactive FR→AR sur web puis sur appareils reste nécessaire avant de déclarer l’exigence « 100 % » satisfaite.
+
+## Point d’arrêt enregistré — 11 décembre 2026
+
+Le développement est volontairement arrêté après le commit `a9f1fba` (`audit: complete bilingual screen review`), poussé sur `origin/main`. Le lot d’audit multilingue est validé par TypeScript, tests, build et captures Web isolées. Aucune modification supplémentaire n’est en attente dans le dépôt.
+
+La prochaine demande planifiée est la refonte **UI/UX premium et motion design** de l’ensemble de ZenaPay, d’après le fichier `pasted_content_2.txt` fourni par le porteur du projet. Cette étape devra rester strictement visuelle et préserver :
+
+- les couleurs et la structure fonctionnelle existantes ;
+- les requêtes, endpoints, authentification téléphone/OTP/PIN/biométrie, KYC, cartes, Supabase et administration ;
+- Google Authenticator `aal2`, le stockage privé KYC et les règles de sécurité ;
+- le multilingue français/arabe, la direction LTR/RTL et la lisibilité des données sensibles ;
+- les badges KYC dynamiques, les cartes Express/Standard et les informations masquées/révélables.
+
+Le périmètre UI prévu comprend les cartes modulaires, les entrées étagées, transitions spring, shimmer/glow subtils, compression au toucher et retours haptiques, sans démarrer cette refonte avant la prochaine instruction explicite.
