@@ -9,7 +9,7 @@ import { DEMO_TRANSACTIONS, FAQS, PACKS, TUTORIALS } from "../lib/tchadpay-data"
 import { TRPCError } from "@trpc/server";
 import { attachAdvancedDocuments, createAdvancedKycSubmission, createKycSubmission, getAdminKycDetail, getKycSubmission, getLatestKyc, listAdminKyc, listKycAudit, listPendingKyc, reviewKyc, addKycViewAudit } from "./kyc-db";
 import { storageGetSignedUrl, storagePut } from "./storage";
-import { demoCardProvider } from "./card-provider";
+import { getCardProvider } from "./card-provider";
 import { notifyKycStatus } from "./kyc-notifications";
 import { sanitizeAndScanKycImage } from "./kyc-security";
 import { beginAdminLogin, revokeAdminSession, verifyAdminChallenge } from "./admin-auth";
@@ -25,6 +25,7 @@ import { acceptTerms, updateUserPreferredLocale, updateUserProfile } from "./db"
 import { getActiveCardPlan, getUserKycTier, listActiveCardPlans, listAdminCardPlans, setUserKycTier, upsertCardPlan } from "./card-plans";
 import { createPrivateKycSignedUrl, uploadPrivateKycDocument } from "./supabase-storage";
 import { getSupabase } from "./supabase";
+import { assertRateLimit, requestKey } from "./rate-limit";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -52,7 +53,7 @@ export const appRouter = router({
   system: systemRouter,
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),
-    lookupPhone: publicProcedure.input(z.object({ phone: z.string().min(8).max(20) })).mutation(async ({ input }) => { const phone = input.phone.replace(/[\s().-]/g, "").replace(/^235/, "+235"); if (!/^\+235[6-9]\d{7}$/.test(phone)) throw new TRPCError({ code: "BAD_REQUEST", message: "PHONE_CHAD_INVALID" }); const { data, error } = await getSupabase().from("users").select("id,name").eq("phone", phone).limit(1).maybeSingle(); if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DATABASE_UNAVAILABLE" }); return { registered: Boolean(data), displayName: data?.name?.split(" ")[0] || undefined }; }),
+    lookupPhone: publicProcedure.input(z.object({ phone: z.string().min(8).max(20) })).mutation(async ({ ctx, input }) => { const phone = input.phone.replace(/[\s().-]/g, "").replace(/^235/, "+235"); if (!/^\+235[6-9]\d{7}$/.test(phone)) throw new TRPCError({ code: "BAD_REQUEST", message: "PHONE_CHAD_INVALID" }); assertRateLimit({ scope: "lookup-phone", key: requestKey(ctx.req.ip, phone), limit: 5, windowMs: 15 * 60_000 }); const { data, error } = await getSupabase().from("users").select("id").eq("phone", phone).limit(1).maybeSingle(); if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DATABASE_UNAVAILABLE" }); return { registered: Boolean(data) }; }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(getSessionCookieName(ctx.req), {
@@ -63,11 +64,12 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
-    loginPin: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), pin: z.string().regex(/^\d{4}$/) })).mutation(async ({ ctx, input }) => { try { return await loginWithPin(input.phone, input.pin, ctx.req, ctx.res); } catch (error) { const message = error instanceof Error ? error.message : "PIN_LOGIN_INVALID"; if (message === "PIN_LOGIN_INVALID") throw new TRPCError({ code: "UNAUTHORIZED", message }); throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message }); } }),
+    loginPin: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), pin: z.string().regex(/^\d{4}$/) })).mutation(async ({ ctx, input }) => { assertRateLimit({ scope: "login-pin", key: requestKey(ctx.req.ip), limit: 5, windowMs: 15 * 60_000 }); try { return await loginWithPin(input.phone, input.pin, ctx.req, ctx.res); } catch (error) { const message = error instanceof Error ? error.message : "PIN_LOGIN_INVALID"; if (message === "PIN_LOGIN_INVALID") throw new TRPCError({ code: "UNAUTHORIZED", message }); throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message }); } }),
   }),
   otp: router({
     request: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), deviceId: z.string().max(128).optional(), locale: z.enum(["fr", "ar"]).optional() })).mutation(async ({ ctx, input }) => {
       if (input.deviceId) ctx.req.headers["x-device-id"] = input.deviceId;
+      assertRateLimit({ scope: "otp-request", key: requestKey(ctx.req.ip, input.phone), limit: 5, windowMs: 15 * 60_000 });
       try { return await requestOtp(input.phone, ctx.req, input.locale); } catch (error) {
         const message = error instanceof Error ? error.message : "OTP_REQUEST_FAILED";
         const code = message === "OTP_RATE_LIMITED" || message === "OTP_COOLDOWN" ? "TOO_MANY_REQUESTS" : message === "PHONE_CHAD_INVALID" ? "BAD_REQUEST" : message === "OTP_DELIVERY_NOT_CONFIGURED" ? "PRECONDITION_FAILED" : "INTERNAL_SERVER_ERROR";
@@ -75,6 +77,7 @@ export const appRouter = router({
       }
     }),
     verify: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), code: z.string().regex(/^\d{6}$/) })).mutation(async ({ ctx, input }) => {
+      assertRateLimit({ scope: "otp-verify", key: requestKey(ctx.req.ip, input.phone), limit: 8, windowMs: 15 * 60_000 });
       try { return await verifyOtp(input.phone, input.code, ctx.req, ctx.res); } catch (error) {
         const message = error instanceof Error ? error.message : "OTP_VERIFY_FAILED";
         const code = message === "OTP_INVALID" || message === "OTP_EXPIRED" || message === "OTP_LOCKED" ? "UNAUTHORIZED" : message === "PHONE_CHAD_INVALID" ? "BAD_REQUEST" : "INTERNAL_SERVER_ERROR";
@@ -86,11 +89,13 @@ export const appRouter = router({
     acceptTerms: protectedProcedure.mutation(({ ctx }) => acceptTerms(ctx.user.id)),
     setLocale: protectedProcedure.input(z.object({ locale: z.enum(["fr", "ar"]) })).mutation(({ ctx, input }) => updateUserPreferredLocale(ctx.user.id, input.locale)),
     update: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(120), email: z.string().trim().email().max(320).optional() })).mutation(({ ctx, input }) => updateUserProfile(ctx.user.id, input)),
-    uploadAvatar: protectedProcedure.input(z.object({ contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => { const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType); const sanitized = await sanitizeAndScanKycImage(validated.data, input.contentType); const stored = await storagePut(`private/profile/${ctx.user.id}/avatar`, sanitized.data, sanitized.contentType); return updateUserProfile(ctx.user.id, { name: ctx.user.name ?? "Utilisateur", avatarKey: stored.key }); }),
+    uploadAvatar: protectedProcedure.input(z.object({ contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => { assertRateLimit({ scope: "avatar-upload", key: requestKey(ctx.req.ip, String(ctx.user.id)), limit: 12, windowMs: 60 * 60_000 });
+      const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType); const sanitized = await sanitizeAndScanKycImage(validated.data, input.contentType); const stored = await storagePut(`private/profile/${ctx.user.id}/avatar`, sanitized.data, sanitized.contentType); return updateUserProfile(ctx.user.id, { name: ctx.user.name ?? "Utilisateur", avatarKey: stored.key }); }),
   }),
   adminAuth: router({
     me: publicProcedure.query(({ ctx }) => (ctx.adminSession && ctx.user?.role === "admin" ? ctx.user : null)),
     login: publicProcedure.input(z.object({ email: z.string().email().max(320), password: z.string().min(1).max(200) })).mutation(async ({ ctx, input }) => {
+      assertRateLimit({ scope: "admin-login", key: requestKey(ctx.req.ip, input.email.toLowerCase()), limit: 5, windowMs: 15 * 60_000 });
       try {
         return await beginAdminLogin(input.email, input.password, ctx.req, ctx.res);
       } catch (error) {
@@ -100,6 +105,7 @@ export const appRouter = router({
       }
     }),
     verify2fa: publicProcedure.input(z.object({ code: z.string().regex(/^\d{6}$/) })).mutation(async ({ ctx, input }) => {
+      assertRateLimit({ scope: "admin-2fa", key: requestKey(ctx.req.ip), limit: 6, windowMs: 15 * 60_000 });
       try {
         return await verifyAdminChallenge(input.code, ctx.req, ctx.res);
       } catch {
@@ -153,10 +159,8 @@ export const appRouter = router({
     setStatus: protectedProcedure.input(z.object({ cardId: z.number().int().positive(), status: z.enum(["active", "frozen"]) })).mutation(async ({ ctx, input }) => { const current = await getUserVirtualCard(ctx.user.id, input.cardId); if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "CARD_NOT_FOUND" }); const updated = await setUserVirtualCardStatus(ctx.user.id, input.cardId, input.status); await recordSecurityAudit({ eventType: input.status === "frozen" ? "card.frozen" : "card.unfrozen", userId: ctx.user.id, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { virtualCardId: input.cardId, previousStatus: current.status, status: input.status } }); return updated; }),
     create: protectedProcedure.input(z.object({ type: z.enum(["Standard", "Express"]), idempotencyKey: z.string().trim().min(8).max(100).optional(), stepUpToken: z.string().min(20) })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
-      if (kyc?.status !== "approved") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_APPROVAL_REQUIRED" });
-      const tier = await getUserKycTier(ctx.user.id);
-      if (input.type === "Express" && !["standard", "advanced"].includes(tier)) throw new TRPCError({ code: "FORBIDDEN", message: "KYC_TIER_STANDARD_REQUIRED" });
-      if (input.type === "Standard" && tier !== "advanced") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_TIER_ADVANCED_REQUIRED" });
+      if (kyc?.status !== "approved" || (await getUserKycTier(ctx.user.id)) !== "verified") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_VERIFIED_REQUIRED" });
+      assertRateLimit({ scope: "card-create", key: requestKey(ctx.req.ip, String(ctx.user.id)), limit: 5, windowMs: 60 * 60_000 });
       const plan = await getActiveCardPlan(input.type);
       if (!plan) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "CARD_PLAN_UNAVAILABLE" });
       const idempotencyKey = input.idempotencyKey ?? `tchadpay-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -166,7 +170,7 @@ export const appRouter = router({
 
       let providerCard;
       try {
-        providerCard = await demoCardProvider.createCard({ userId: ctx.user.id, product: input.type, idempotencyKey });
+        providerCard = await getCardProvider().createCard({ userId: ctx.user.id, product: input.type, idempotencyKey });
       } catch {
         throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_UNAVAILABLE" });
       }
@@ -174,7 +178,7 @@ export const appRouter = router({
       const createdCard = await insertVirtualCard({
         userId: ctx.user.id,
         creationRequestId: idempotencyKey,
-        provider: "demo",
+        provider: process.env.CARD_PROVIDER_NAME ?? "unconfigured",
         providerCardId: providerCard.providerCardId,
         product: input.type,
         cardPlanId: plan.id,
@@ -183,13 +187,15 @@ export const appRouter = router({
         balanceXaf: 0,
         currency: "XAF",
       });
-      await recordSecurityAudit({ eventType: "card.created", userId: ctx.user.id, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { virtualCardId: createdCard.id, provider: "demo", product: input.type } });
+      await recordSecurityAudit({ eventType: "card.created", userId: ctx.user.id, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { virtualCardId: createdCard.id, provider: process.env.CARD_PROVIDER_NAME ?? "unconfigured", product: input.type } });
       return createdCard;
     }),
     topUp: protectedProcedure.input(z.object({ providerCardId: z.string().trim().min(1).max(255), amountXaf: z.number().int().min(1000).max(5_000_000), operator: z.enum(["Airtel Money", "Moov Money"]), idempotencyKey: z.string().trim().min(8).max(100).optional(), stepUpToken: z.string().min(20) })).mutation(async ({ ctx, input }) => {
       const kyc = await getLatestKyc(ctx.user.id);
-      if (kyc?.status !== "approved") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_APPROVAL_REQUIRED" });
-      const card = await getUserVirtualCardByProviderId(ctx.user.id, "demo", input.providerCardId);
+      if (kyc?.status !== "approved" || (await getUserKycTier(ctx.user.id)) !== "verified") throw new TRPCError({ code: "FORBIDDEN", message: "KYC_VERIFIED_REQUIRED" });
+      assertRateLimit({ scope: "card-topup", key: requestKey(ctx.req.ip, String(ctx.user.id)), limit: 10, windowMs: 60 * 60_000 });
+      const providerName = process.env.CARD_PROVIDER_NAME ?? "unconfigured";
+      const card = await getUserVirtualCardByProviderId(ctx.user.id, providerName, input.providerCardId);
       if (!card) throw new TRPCError({ code: "NOT_FOUND", message: "CARD_NOT_FOUND" });
       if (card.status !== "active") throw new TRPCError({ code: "CONFLICT", message: "CARD_NOT_ACTIVE" });
       const idempotencyKey = input.idempotencyKey ?? `tchadpay-topup-${ctx.user.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -207,7 +213,7 @@ export const appRouter = router({
       const feeXaf = Math.round(input.amountXaf * 0.03);
       let providerTransaction;
       try {
-        providerTransaction = await demoCardProvider.topUp({ userId: ctx.user.id, providerCardId: input.providerCardId, amountXaf: input.amountXaf, operator: input.operator, idempotencyKey });
+        providerTransaction = await getCardProvider().topUp({ userId: ctx.user.id, providerCardId: input.providerCardId, amountXaf: input.amountXaf, operator: input.operator, idempotencyKey });
       } catch {
         throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_UNAVAILABLE" });
       }
@@ -257,6 +263,7 @@ export const appRouter = router({
   kyc: router({
     me: protectedProcedure.query(async ({ ctx }) => { const [submission, kycTier] = await Promise.all([getLatestKyc(ctx.user.id), getUserKycTier(ctx.user.id)]); return submission ? { ...submission, kycTier } : { kycTier }; }),
     uploadDocument: protectedProcedure.input(z.object({ kind: z.enum(["id", "id_back", "selfie"]), contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => {
+      assertRateLimit({ scope: "kyc-upload", key: requestKey(ctx.req.ip, String(ctx.user.id)), limit: 12, windowMs: 60 * 60_000 });
       const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType);
       const sanitized = await sanitizeAndScanKycImage(validated.data, input.contentType);
       const result = await storagePut(`private/kyc/${ctx.user.id}/${input.kind}`, sanitized.data, sanitized.contentType);
@@ -265,7 +272,7 @@ export const appRouter = router({
     uploadAdvancedDocument: protectedProcedure.input(z.object({ kind: z.enum(["id", "selfie_holding"]), contentBase64: z.string().min(10).max(12_000_000), contentType: z.enum(ALLOWED_KYC_TYPES) })).mutation(async ({ ctx, input }) => { const validated = decodeAndValidateKycImage(input.contentBase64, input.contentType); const sanitized = await sanitizeAndScanKycImage(validated.data, input.contentType); const path = `private/kyc/${ctx.user.id}/advanced/${input.kind}-${crypto.randomUUID()}`; await uploadPrivateKycDocument(path, sanitized.data, sanitized.contentType); return { key: path, sha256: sanitized.sha256 }; }),
     submitAdvanced: protectedProcedure.input(z.object({ idDocumentKey: z.string().min(1), selfieHoldingKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieHoldingSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(async ({ ctx, input }) => { try { return await createAdvancedKycSubmission({ userId: ctx.user.id, ...input }); } catch (error) { if (error instanceof Error && error.message === "STANDARD_KYC_REQUIRED") throw new TRPCError({ code: "FORBIDDEN", message: error.message }); if (error instanceof Error && error.message === "ADVANCED_KYC_ALREADY_PENDING") throw new TRPCError({ code: "CONFLICT", message: error.message }); throw error; } }),
     attachAdvancedDocuments: protectedProcedure.input(z.object({ submissionId: z.number().int().positive(), idDocumentKey: z.string().min(1), selfieHoldingKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), selfieHoldingSha256: z.string().regex(/^[a-f0-9]{64}$/) })).mutation(({ ctx, input }) => attachAdvancedDocuments({ submissionId: input.submissionId, userId: ctx.user.id, idDocumentKey: input.idDocumentKey, selfieHoldingKey: input.selfieHoldingKey, idDocumentSha256: input.idDocumentSha256, selfieHoldingSha256: input.selfieHoldingSha256 })),
-    submit: protectedProcedure.input(z.object({ documentType: z.enum(["cni", "passport", "driving_license"]), idDocumentKey: z.string().min(1), idDocumentBackKey: z.string().min(1).optional(), selfieKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), idDocumentBackSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(), selfieSha256: z.string().regex(/^[a-f0-9]{64}$/), firstName: z.string().trim().min(2).max(80), lastName: z.string().trim().min(2).max(80), gender: z.enum(["female", "male", "other"]), dateOfBirth: z.string().date(), placeOfBirth: z.string().trim().min(2).max(120), profession: z.string().trim().min(2).max(120), maritalStatus: z.enum(["single", "married", "divorced", "widowed"]), contactEmail: z.string().trim().email().max(320), addressCity: z.string().trim().min(2).max(120), addressNeighborhood: z.string().trim().min(2).max(120), addressStreet: z.string().trim().min(2).max(160), idIssuedAt: z.string().date(), idNumber: z.string().trim().min(3).max(80), idIssuedBy: z.string().trim().min(2).max(160) })).mutation(({ ctx, input }) => { const prefix = `private/kyc/${ctx.user.id}/`; if (!input.idDocumentKey.startsWith(prefix) || (input.idDocumentBackKey && !input.idDocumentBackKey.startsWith(prefix)) || !input.selfieKey.startsWith(prefix)) throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_KEY_INVALID" }); return createKycSubmission({ userId: ctx.user.id, ...input }); }),
+    submit: protectedProcedure.input(z.object({ documentType: z.enum(["cni", "passport", "driving_license"]), idDocumentKey: z.string().min(1), idDocumentBackKey: z.string().min(1).optional(), selfieKey: z.string().min(1), idDocumentSha256: z.string().regex(/^[a-f0-9]{64}$/), idDocumentBackSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(), selfieSha256: z.string().regex(/^[a-f0-9]{64}$/), firstName: z.string().trim().min(2).max(80), lastName: z.string().trim().min(2).max(80), gender: z.enum(["female", "male", "other"]), dateOfBirth: z.string().date(), placeOfBirth: z.string().trim().min(2).max(120), profession: z.string().trim().min(2).max(120), maritalStatus: z.enum(["single", "married", "divorced", "widowed"]), contactEmail: z.string().trim().email().max(320), addressCity: z.string().trim().min(2).max(120), addressNeighborhood: z.string().trim().min(2).max(120), addressStreet: z.string().trim().min(2).max(160), idIssuedAt: z.string().date(), idNumber: z.string().trim().min(3).max(80), idIssuedBy: z.string().trim().min(2).max(160) })).mutation(({ ctx, input }) => { assertRateLimit({ scope: "kyc-submit", key: requestKey(ctx.req.ip, String(ctx.user.id)), limit: 3, windowMs: 24 * 60 * 60_000 }); const prefix = `private/kyc/${ctx.user.id}/`; if (!input.idDocumentKey.startsWith(prefix) || (input.idDocumentBackKey && !input.idDocumentBackKey.startsWith(prefix)) || !input.selfieKey.startsWith(prefix)) throw new TRPCError({ code: "BAD_REQUEST", message: "DOCUMENT_KEY_INVALID" }); return createKycSubmission({ userId: ctx.user.id, ...input }); }),
     adminList: adminProcedure.input(z.object({ status: z.enum(["pending", "approved", "rejected"]).optional(), documentType: z.enum(["cni", "passport", "driving_license"]).optional(), search: z.string().max(120).optional(), cursor: z.string().max(512).optional(), limit: z.number().int().min(1).max(50).default(20) })).query(async ({ input }) => {
       try { return await listAdminKyc(input); } catch (error) { if (error instanceof Error && error.message === "KYC_CURSOR_INVALID") throw new TRPCError({ code: "BAD_REQUEST", message: "Curseur de pagination invalide" }); throw error; }
     }),
@@ -273,7 +280,7 @@ export const appRouter = router({
     adminAudit: adminProcedure.input(z.object({ submissionId: z.number().int().positive() })).query(({ input }) => listKycAudit(input.submissionId)),
     adminPending: adminProcedure.query(() => listPendingKyc()),
     adminDocumentUrl: adminProcedure.input(z.object({ submissionId: z.number().int().positive(), kind: z.enum(["id", "selfie", "advanced_id", "advanced_selfie_holding"]) })).query(async ({ ctx, input }) => { const submission = await getKycSubmission(input.submissionId); if (!submission) throw new TRPCError({ code: "NOT_FOUND", message: "KYC_NOT_FOUND" }); await addKycViewAudit(input.submissionId, ctx.user.id); const advanced = input.kind.startsWith("advanced"); const key = input.kind === "id" ? submission.idDocumentKey : input.kind === "selfie" ? submission.selfieKey : input.kind === "advanced_id" ? submission.advancedIdDocumentKey : submission.advancedSelfieHoldingKey; if (!key) throw new TRPCError({ code: "NOT_FOUND", message: "KYC_DOCUMENT_NOT_FOUND" }); return { url: advanced ? await createPrivateKycSignedUrl(key, 60) : await storageGetSignedUrl(key, { expiresInSeconds: 60 }) }; }),
-    adminReview: adminProcedure.input(z.object({ submissionId: z.number().int(), status: z.enum(["approved", "rejected"]), kycTier: z.enum(["standard", "advanced"]).optional(), reason: z.string().optional() })).mutation(async ({ ctx, input }) => { if (input.status === "rejected" && (!input.reason || input.reason.trim().length < 5)) throw new TRPCError({ code: "BAD_REQUEST", message: "Motif de rejet obligatoire" }); const detail = await getAdminKycDetail(input.submissionId); if (!detail) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); const tier = input.status === "rejected" ? "unverified" : (input.kycTier ?? "standard"); if (tier === "advanced" && (!detail.submission.advancedIdDocumentKey || !detail.submission.advancedSelfieHoldingKey)) throw new TRPCError({ code: "BAD_REQUEST", message: "JUSTIFICATIFS_AVANCES_REQUIS" }); const userId = await reviewKyc({ submissionId: input.submissionId, status: input.status, reason: input.reason, adminUserId: ctx.user.id }); if (!userId) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); await setUserKycTier(userId, tier); await recordSecurityAudit({ eventType: `kyc.${input.status}`, userId, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { submissionId: input.submissionId, adminUserId: ctx.user.id, kycTier: tier } }); const notification = await notifyKycStatus({ userId, status: input.status, reason: input.reason }); return { ok: true, kycTier: tier, notification }; }),
+    adminReview: adminProcedure.input(z.object({ submissionId: z.number().int(), status: z.enum(["approved", "rejected"]), reason: z.string().max(1000).optional() })).mutation(async ({ ctx, input }) => { if (input.status === "rejected" && (!input.reason || input.reason.trim().length < 5)) throw new TRPCError({ code: "BAD_REQUEST", message: "Motif de rejet obligatoire" }); const detail = await getAdminKycDetail(input.submissionId); if (!detail) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); const tier = input.status === "rejected" ? "unverified" : "verified"; const userId = await reviewKyc({ submissionId: input.submissionId, status: input.status, reason: input.reason, adminUserId: ctx.user.id }); if (!userId) throw new TRPCError({ code: "NOT_FOUND", message: "Dossier KYC introuvable" }); await setUserKycTier(userId, tier); await recordSecurityAudit({ eventType: `kyc.${input.status}`, userId, requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined, status: "accepted", metadata: { submissionId: input.submissionId, adminUserId: ctx.user.id, kycTier: tier } }); const notification = await notifyKycStatus({ userId, status: input.status, reason: input.reason }); return { ok: true, kycTier: tier, notification }; }),
   }),
 
   // TODO: add feature routers here, e.g.

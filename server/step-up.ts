@@ -48,7 +48,8 @@ export async function consumeStepUp(input: { userId: number; action: StepUpActio
   const { data, error } = await getSupabase().from("step_up_tokens").select("id").eq("user_id", input.userId).eq("token_hash", hashToken(input.token)).eq("action", input.action).is("consumed_at", null).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle();
   if (error) throw new Error("DATABASE_UNAVAILABLE");
   if (!data) throw new Error("STEP_UP_INVALID");
-  const { error: consumeError } = await getSupabase().from("step_up_tokens").update({ consumed_at: new Date().toISOString() }).eq("id", data.id).is("consumed_at", null);
+  const { data: consumed, error: consumeError } = await getSupabase().from("step_up_tokens").update({ consumed_at: new Date().toISOString() }).eq("id", data.id).is("consumed_at", null).select("id").maybeSingle();
   if (consumeError) throw new Error("DATABASE_UNAVAILABLE");
+  if (!consumed) throw new Error("STEP_UP_INVALID");
   return true;
 }

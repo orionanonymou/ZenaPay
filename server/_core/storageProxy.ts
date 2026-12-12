@@ -1,11 +1,29 @@
 import type { Express } from "express";
 import { ENV } from "./env";
+import { sdk } from "./sdk";
 
 export function registerStorageProxy(app: Express) {
   app.get("/manus-storage/*", async (req, res) => {
     const key = (req.params as Record<string, string>)[0];
-    if (!key) {
-      res.status(400).send("Missing storage key");
+    if (!key || key.includes("..") || key.startsWith("/")) {
+      res.status(400).send("Invalid storage key");
+      return;
+    }
+
+    const privateMatch = /^private\/(?:kyc|profile)\/(\d+)\//.exec(key);
+    if (privateMatch) {
+      try {
+        const user = await sdk.authenticateRequest(req);
+        if (Number(privateMatch[1]) !== user.id) {
+          res.status(403).send("Forbidden");
+          return;
+        }
+      } catch {
+        res.status(401).send("Authentication required");
+        return;
+      }
+    } else if (key.startsWith("private/")) {
+      res.status(403).send("Forbidden");
       return;
     }
 

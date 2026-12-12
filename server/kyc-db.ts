@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import { safeSearch } from "./postgrest";
 
 type KycStatus = "pending" | "approved" | "rejected";
 type DocumentType = "cni" | "passport" | "driving_license";
@@ -68,10 +69,11 @@ export async function listAdminKyc(input: { status?: KycStatus; documentType?: D
   let users: Row[] = [];
   if (userIds.length) {
     const userQuery = supabase.from("users").select("id,name,email,open_id").in("id", userIds);
-    const result = input.search?.trim() ? await userQuery.or(`name.ilike.%${input.search.trim().slice(0, 120)}%,email.ilike.%${input.search.trim().slice(0, 120)}%,open_id.ilike.%${input.search.trim().slice(0, 120)}%`) : await userQuery;
+    const search = safeSearch(input.search);
+    const result = search ? await userQuery.or(`name.ilike.%${search}%,email.ilike.%${search}%,open_id.ilike.%${search}%`) : await userQuery;
     if (result.error) throw new Error("DATABASE_UNAVAILABLE");
     users = (result.data ?? []) as Row[];
-    if (input.search?.trim()) { const allowed = new Set(users.map((user) => Number(user.id))); rows = rows.filter((row) => allowed.has(Number(row.user_id))); }
+    if (search) { const allowed = new Set(users.map((user) => Number(user.id))); rows = rows.filter((row) => allowed.has(Number(row.user_id))); }
   }
   const page = rows.slice(0, input.limit);
   const byId = new Map(users.map((user) => [Number(user.id), user]));

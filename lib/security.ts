@@ -1,4 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
@@ -7,11 +6,11 @@ const PIN_KEY = "tchadpay.pin";
 const BIOMETRIC_KEY = "tchadpay.biometric";
 
 async function setValue(key: string, value: string) {
-  if (Platform.OS === "web") return AsyncStorage.setItem(key, value);
+  if (Platform.OS === "web") return;
   return SecureStore.setItemAsync(key, value, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
 }
 async function getValue(key: string) {
-  if (Platform.OS === "web") return AsyncStorage.getItem(key);
+  if (Platform.OS === "web") return null;
   return SecureStore.getItemAsync(key);
 }
 

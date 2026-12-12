@@ -16,6 +16,9 @@ const requireUser = t.middleware(async (opts) => {
   if (!ctx.user) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }
+  if (ctx.user.status && ctx.user.status !== "active") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "ACCOUNT_BLOCKED" });
+  }
 
   return next({
     ctx: {

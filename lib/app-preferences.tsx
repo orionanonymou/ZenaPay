@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 export type Language = "fr" | "ar";
 export type Profile = { fullName: string; email: string; phone: string; avatarUri?: string; preferredLocale?: Language };
-export type KycTier = "unverified" | "standard" | "advanced";
+export type KycTier = "unverified" | "verified";
 
 const defaultProfile: Profile = { fullName: "Amina Mahamat", email: "amina@example.com", phone: "+235 66 42 18 90" };
 const ProfileContext = createContext<{ profile: Profile; updateProfile: (profile: Partial<Profile>) => Promise<void> } | null>(null);
@@ -54,12 +54,12 @@ export function useT() {
 }
 
 export function kycTierLabel(tier: KycTier | null | undefined, language: Language) {
-  const verified = tier === "standard" || tier === "advanced";
+  const verified = tier === "verified";
   return language === "fr" ? (verified ? "Verified" : "unverified") : (verified ? "موثق" : "غير موثق");
 }
 
 export function isKycVerified(tier: KycTier | null | undefined) {
-  return tier === "standard" || tier === "advanced";
+  return tier === "verified";
 }
 
 export const copy = {

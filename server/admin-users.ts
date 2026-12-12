@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import { safeSearch } from "./postgrest";
 
 type Row = Record<string, any>;
 function encode(id: number) { return Buffer.from(String(id), "utf8").toString("base64url"); }
@@ -11,7 +12,7 @@ export async function listAdminUsers(input: { search?: string; status?: "active"
   const supabase = getSupabase(); const cursor = decode(input.cursor); if (input.cursor && !cursor) throw new Error("USER_CURSOR_INVALID");
   let query = supabase.from("users").select("id,name,email,phone,login_method,role,status,created_at,updated_at,last_signed_in").order("id", { ascending: false }).limit(input.limit + 1);
   if (input.status) query = query.eq("status", input.status); if (input.role) query = query.eq("role", input.role); if (cursor) query = query.lt("id", cursor);
-  const search = input.search?.trim().slice(0, 120); if (search) query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%,open_id.ilike.%${search}%${/^\d+$/.test(search) ? `,id.eq.${search}` : ""}`);
+  const search = safeSearch(input.search); if (search) query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%,open_id.ilike.%${search}%${/^\d+$/.test(search) ? `,id.eq.${search}` : ""}`);
   const { data, error } = await query; if (error) throw new Error("DATABASE_UNAVAILABLE"); const rows = (data ?? []) as Row[]; const page = rows.slice(0, input.limit); const last = page[page.length - 1];
   return { items: page.map(mapUser), nextCursor: rows.length > input.limit && last ? encode(Number(last.id)) : null };
 }

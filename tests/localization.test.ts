@@ -7,13 +7,13 @@ describe("localisation FR/AR", () => {
   it("expose les trois badges KYC dans les deux langues", () => {
     expect(kycTierLabel("unverified", "fr")).toBe("unverified");
     expect(kycTierLabel("unverified", "ar")).toBe("غير موثق");
-    expect(kycTierLabel("standard", "fr")).toBe("Verified");
-    expect(kycTierLabel("standard", "ar")).toBe("موثق");
-    expect(kycTierLabel("advanced", "fr")).toBe("Verified");
-    expect(kycTierLabel("advanced", "ar")).toBe("موثق");
+    expect(kycTierLabel("verified", "fr")).toBe("Verified");
+    expect(kycTierLabel("verified", "ar")).toBe("موثق");
+    expect(kycTierLabel("verified", "fr")).toBe("Verified");
+    expect(kycTierLabel("verified", "ar")).toBe("موثق");
     expect(kycTierLabel(undefined, "fr")).toBe("unverified");
-    expect(isKycVerified("standard")).toBe(true);
-    expect(isKycVerified("advanced")).toBe(true);
+    expect(isKycVerified("verified")).toBe(true);
+    expect(isKycVerified("verified")).toBe(true);
     expect(isKycVerified("unverified")).toBe(false);
   });
 

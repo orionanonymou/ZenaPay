@@ -142,14 +142,32 @@ Le prochain travail technique recommandé est d’ajouter des tests ciblés sur 
 
 Le contrôle visuel natif Android/iOS du point 2 reste bloqué faute d’appareil ou d’émulateur disponible dans cette session ; il n’est pas déclaré validé. Le point suivant réalisable a été traité avec `tests/localization.test.ts`.
 
-Les tests couvrent les badges KYC `unverified`, `standard` et `advanced` dans les deux langues, les copies de navigation FR/AR et les contraintes de migration SQL : locales autorisées `fr`/`ar` et descriptions `description_fr`/`description_ar` obligatoires pour les plans.
+Les tests de cette passe historique couvraient les anciens badges KYC `unverified`, `standard` et `advanced` dans les deux langues. Le modèle métier a ensuite été durci et les valeurs sont désormais normalisées vers `unverified`/`verified` par la migration de sécurité dédiée.
 
 Résultats : `pnpm check` réussi, `pnpm test` avec 33 tests réussis et 1 ignoré, `pnpm build` réussi et `git diff --check` réussi. La prochaine étape reste la préparation d’une passe native RTL/LTR sur Android et iOS, puis l’audit de sécurité avant pilote.
 
 ## Badge KYC binaire et audit sécurité — 12 décembre 2026
 
-L’affichage utilisateur des badges KYC est désormais limité à deux états : `! unverified` en rouge pour un compte non vérifié et `✓ Verified` en vert pour un compte vérifié. Les niveaux internes `standard` et `advanced` restent conservés côté serveur, car ils déterminent encore les justificatifs et les conditions d’émission Express/Standard. Ils ne sont plus exposés comme trois badges distincts dans Profil et Cartes.
+L’affichage utilisateur des badges KYC est désormais limité à deux états : `! unverified` en rouge pour un compte non vérifié et `✓ Verified` en vert pour un compte vérifié. Les anciennes valeurs `standard` et `advanced` ne constituent plus des niveaux KYC ou de carte; elles sont normalisées vers `verified`, tandis que les colonnes documentaires `advanced_*` restent uniquement optionnelles pour l’examen.
 
 Le point 8 du TODO a été lancé avec un audit statique complet du code source, des migrations et des surfaces d’authentification. Le rapport est enregistré dans `docs/zenapay/AUDIT_SECURITE_CODE_SOURCE_2026-12-12.md`. Les priorités bloquantes identifiées sont le proxy de stockage générique non authentifié, le PIN récupérable dans AsyncStorage sur Web, les sessions mobiles longues, l’absence de rate-limit TOTP, la course step-up, la biométrie non prouvée côté serveur, le provider de cartes démo actif et le reçu HTML non échappé.
 
 Le projet ne doit pas être déclaré prêt pour un pilote public avant correction ou acceptation formelle de ces risques. Les secrets runtime, la configuration réellement déployée de Supabase/RLS, le reverse proxy, le WAF, les builds natifs et les tests dynamiques restent à vérifier séparément.
+
+## Mise à jour sécurité et modèle KYC binaire — 12 décembre 2026
+
+Le modèle KYC métier est désormais strictement binaire : `unverified` ou `verified`. L’approbation KYC attribue uniquement `verified`; un compte `unverified` ne peut ni créer ni recharger une carte. Les anciennes valeurs `standard` et `advanced` sont normalisées par migration et ne représentent plus des niveaux de badge ou de carte. Les colonnes `advanced_*` restent uniquement des données documentaires optionnelles conservées pour compatibilité et examen.
+
+Le provider de cartes de démonstration est désactivé : création et recharge échouent tant qu’un adaptateur provider réel n’est pas configuré. La migration `20261212140000_binary_kyc_security_hardening.sql` ajoute la normalisation et le garde-fou SQL associés.
+
+La Priorité 1 sécurité a été traitée point par point. Les recherches `.or()` de `server/admin-users.ts`, `server/admin-cards.ts` et `server/kyc-db.ts` passent par `server/postgrest.ts`; `auth.lookupPhone` est limité et ne renvoie plus de prénom; le PIN n’est plus stocké de façon récupérable dans `AsyncStorage` sur Web. Les contrôles déjà présents concernant secrets, hash scrypt, RBAC, IDOR, XSS, CORS, rate limiting et webhooks sont conservés. Le rapport détaillé est disponible dans `docs/zenapay/RAPPORT_SECURITE_PRIORITE_1_2026-12-12.md`.
+
+## Contrôles encore non livrés ou à confirmer
+
+- Le rate limiting reste en mémoire et doit devenir distribué/persistant avant un déploiement multi-processus; cela concerne notamment le TOTP admin.
+- Le provider de cartes réel et les notifications WhatsApp Business réelles ne sont pas livrés.
+- La validation dynamique de Supabase/RLS, du reverse proxy, du WAF et des builds natifs Android/iOS reste à effectuer dans les environnements correspondants.
+- La biométrie reste une vérification locale; aucune biométrie serveur n’est déclarée.
+- Les tests natifs Android/iOS, le parcours admin authentifié réel et les tests d’acceptation métier complets restent à planifier.
+
+Les prochains changements doivent préserver le couple KYC `unverified`/`verified`, le blocage carte côté serveur et SQL, le stockage privé KYC, l’authentification admin `aal2` et l’absence de secrets dans les bundles frontend.

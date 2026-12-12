@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import { safeSearch } from "./postgrest";
 
 type Row = Record<string, any>;
 function encode(id: number) { return Buffer.from(String(id), "utf8").toString("base64url"); }
@@ -12,7 +13,7 @@ export async function listAdminCards(input: { search?: string; status?: "active"
   const supabase = getSupabase();
   const cursor = decode(input.cursor); if (input.cursor && !cursor) throw new Error("CARD_CURSOR_INVALID");
   let userIds: number[] | undefined;
-  const search = input.search?.trim().slice(0, 120);
+  const search = safeSearch(input.search);
   if (search) {
     const { data: matchedUsers, error: userError } = await supabase.from("users").select("id").or(`name.ilike.%${search}%,email.ilike.%${search}%,open_id.ilike.%${search}%`);
     if (userError) throw new Error("DATABASE_UNAVAILABLE");

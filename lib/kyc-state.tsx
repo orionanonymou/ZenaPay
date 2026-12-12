@@ -5,7 +5,7 @@ import { trpc } from "@/lib/trpc";
 
 export type KycStatus = "pending" | "approved" | "rejected";
 export type KycDocumentType = "cni" | "passport" | "driving_license";
-export type KycSubmission = { id?: number; status: KycStatus; kycTier?: "unverified" | "standard" | "advanced"; documentType: KycDocumentType; idDocumentUri: string; idDocumentBackUri?: string; selfieUri: string; advancedIdDocumentUri?: string; advancedSelfieHoldingUri?: string; idDocumentKey?: string; idDocumentBackKey?: string; selfieKey?: string; advancedIdDocumentKey?: string; advancedSelfieHoldingKey?: string; rejectionReason?: string; submittedAt?: string; reviewedAt?: string; firstName?: string; lastName?: string; gender?: "female" | "male" | "other"; dateOfBirth?: string; placeOfBirth?: string; profession?: string; maritalStatus?: "single" | "married" | "divorced" | "widowed"; contactEmail?: string; addressCity?: string; addressNeighborhood?: string; addressStreet?: string; idIssuedAt?: string; idNumber?: string; idIssuedBy?: string };
+export type KycSubmission = { id?: number; status: KycStatus; kycTier?: "unverified" | "verified"; documentType: KycDocumentType; idDocumentUri: string; idDocumentBackUri?: string; selfieUri: string; advancedIdDocumentUri?: string; advancedSelfieHoldingUri?: string; idDocumentKey?: string; idDocumentBackKey?: string; selfieKey?: string; advancedIdDocumentKey?: string; advancedSelfieHoldingKey?: string; rejectionReason?: string; submittedAt?: string; reviewedAt?: string; firstName?: string; lastName?: string; gender?: "female" | "male" | "other"; dateOfBirth?: string; placeOfBirth?: string; profession?: string; maritalStatus?: "single" | "married" | "divorced" | "widowed"; contactEmail?: string; addressCity?: string; addressNeighborhood?: string; addressStreet?: string; idIssuedAt?: string; idNumber?: string; idIssuedBy?: string };
 const KEY = "tchadpay.kyc";
 const KycContext = createContext<{ submission: KycSubmission | null; source: "server" | "demo"; submit: (input: Omit<KycSubmission, "status" | "submittedAt">) => Promise<void>; submitAdvanced: (input: { idDocumentUri: string; selfieHoldingUri: string }) => Promise<void>; review: (status: Extract<KycStatus, "approved" | "rejected">, reason?: string) => Promise<void> } | null>(null);
 
@@ -44,7 +44,7 @@ export function KycProvider({ children }: { children: React.ReactNode }) {
   };
   const submitAdvanced = async (input: { idDocumentUri: string; selfieHoldingUri: string }) => {
     if (remote.error?.data?.code === "UNAUTHORIZED" && allowPreviewFallback) {
-      await persistLocal({ ...(localSubmission ?? { documentType: "cni", idDocumentUri: "", selfieUri: "" }), ...input, advancedSelfieHoldingUri: input.selfieHoldingUri, status: "pending", submittedAt: new Date().toISOString(), kycTier: "standard" });
+      await persistLocal({ ...(localSubmission ?? { documentType: "cni", idDocumentUri: "", selfieUri: "" }), ...input, advancedSelfieHoldingUri: input.selfieHoldingUri, status: "pending", submittedAt: new Date().toISOString(), kycTier: "unverified" });
       return;
     }
     const [id, selfieHolding] = await Promise.all([toDataUrl(input.idDocumentUri), toDataUrl(input.selfieHoldingUri)]);

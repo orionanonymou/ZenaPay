@@ -8,6 +8,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { createCorsMiddleware } from "./cors";
 import { clearLegacySessionCookie } from "./cookies";
+import { handleCardProviderWebhook } from "../webhook";
 
 async function startServer() {
   const app = express();
@@ -15,6 +16,8 @@ async function startServer() {
 
   app.use(createCorsMiddleware());
   app.use(clearLegacySessionCookie());
+
+  app.post("/api/webhooks/card-provider", express.raw({ type: "application/json", limit: "1mb" }), handleCardProviderWebhook);
 
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
