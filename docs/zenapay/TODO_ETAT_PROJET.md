@@ -127,3 +127,13 @@ Le troisième lot commence par une amélioration locale et sans risque du shell 
 Les vues Dashboard, Revue KYC, Utilisateurs et Cartes conservent leurs entrées progressives partagées via `AdminShell` et `StaggeredEntrance`. Une première tentative d’envelopper individuellement les lignes de listes a été écartée après vérification TypeScript, afin de ne pas fragiliser les JSX compacts et les états de chargement/pagination. Les futures animations de lignes devront être introduites avec des composants dédiés plutôt qu’avec des wrappers ajoutés dans des expressions conditionnelles monolignes.
 
 Validation du lot : `pnpm check`, `pnpm test` (30 réussis, 1 ignoré), `pnpm build` et `git diff --check` réussis. Les limites précédentes restent inchangées : pas de validation native Android/iOS et pas de parcours admin authentifié réel déclaré comme validé.
+
+## Audit technique bilingue — écrans admin et Cartes — 12 décembre 2026
+
+Le premier point du TODO technique a été poursuivi sur les libellés visibles du Dashboard, de la revue KYC, des Utilisateurs, des Cartes admin, du Catalogue cartes et du shell admin. Les titres, sous-titres, états de chargement/erreur/vide, filtres, navigation, confirmations et messages de sécurité ciblés utilisent maintenant le français ou l’arabe selon la locale active. Les statuts serveur, les identifiants, les produits Express/Standard, les montants, les références provider et les paramètres tRPC restent inchangés.
+
+Le parcours Cartes utilisateur a également reçu la localisation de plusieurs messages PIN et de recharge qui restaient français seuls. Les valeurs sensibles continuent d’être affichées en LTR lorsque nécessaire.
+
+Validations : `pnpm check`, `pnpm test` (30 réussis, 1 ignoré), `pnpm build` et `git diff --check` réussis. L’audit interactif natif Android/iOS et la validation admin avec une session authentifiée réelle restent non réalisés, conformément aux limites documentées.
+
+Le prochain travail technique recommandé est d’ajouter des tests ciblés sur la persistance FR/AR, les descriptions bilingues des plans et le rendu des badges KYC, puis de poursuivre l’audit des écrans secondaires restants.
