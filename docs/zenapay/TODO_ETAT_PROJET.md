@@ -145,3 +145,11 @@ Le contrôle visuel natif Android/iOS du point 2 reste bloqué faute d’apparei
 Les tests couvrent les badges KYC `unverified`, `standard` et `advanced` dans les deux langues, les copies de navigation FR/AR et les contraintes de migration SQL : locales autorisées `fr`/`ar` et descriptions `description_fr`/`description_ar` obligatoires pour les plans.
 
 Résultats : `pnpm check` réussi, `pnpm test` avec 33 tests réussis et 1 ignoré, `pnpm build` réussi et `git diff --check` réussi. La prochaine étape reste la préparation d’une passe native RTL/LTR sur Android et iOS, puis l’audit de sécurité avant pilote.
+
+## Badge KYC binaire et audit sécurité — 12 décembre 2026
+
+L’affichage utilisateur des badges KYC est désormais limité à deux états : `! unverified` en rouge pour un compte non vérifié et `✓ Verified` en vert pour un compte vérifié. Les niveaux internes `standard` et `advanced` restent conservés côté serveur, car ils déterminent encore les justificatifs et les conditions d’émission Express/Standard. Ils ne sont plus exposés comme trois badges distincts dans Profil et Cartes.
+
+Le point 8 du TODO a été lancé avec un audit statique complet du code source, des migrations et des surfaces d’authentification. Le rapport est enregistré dans `docs/zenapay/AUDIT_SECURITE_CODE_SOURCE_2026-12-12.md`. Les priorités bloquantes identifiées sont le proxy de stockage générique non authentifié, le PIN récupérable dans AsyncStorage sur Web, les sessions mobiles longues, l’absence de rate-limit TOTP, la course step-up, la biométrie non prouvée côté serveur, le provider de cartes démo actif et le reçu HTML non échappé.
+
+Le projet ne doit pas être déclaré prêt pour un pilote public avant correction ou acceptation formelle de ces risques. Les secrets runtime, la configuration réellement déployée de Supabase/RLS, le reverse proxy, le WAF, les builds natifs et les tests dynamiques restent à vérifier séparément.

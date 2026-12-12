@@ -54,13 +54,12 @@ export function useT() {
 }
 
 export function kycTierLabel(tier: KycTier | null | undefined, language: Language) {
-  const labels: Record<KycTier, [string, string]> = {
-    unverified: ["Non vérifié", "غير موثق"],
-    standard: ["Vérifié Standard", "موثق قياسي"],
-    advanced: ["Vérifié Avancé", "موثق متقدم"],
-  };
-  const pair = labels[tier ?? "unverified"];
-  return language === "fr" ? pair[0] : pair[1];
+  const verified = tier === "standard" || tier === "advanced";
+  return language === "fr" ? (verified ? "Verified" : "unverified") : (verified ? "موثق" : "غير موثق");
+}
+
+export function isKycVerified(tier: KycTier | null | undefined) {
+  return tier === "standard" || tier === "advanced";
 }
 
 export const copy = {

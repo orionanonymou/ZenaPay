@@ -1,17 +1,20 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { copy, kycTierLabel } from "../lib/app-preferences";
+import { copy, isKycVerified, kycTierLabel } from "../lib/app-preferences";
 
 describe("localisation FR/AR", () => {
   it("expose les trois badges KYC dans les deux langues", () => {
-    expect(kycTierLabel("unverified", "fr")).toBe("Non vérifié");
+    expect(kycTierLabel("unverified", "fr")).toBe("unverified");
     expect(kycTierLabel("unverified", "ar")).toBe("غير موثق");
-    expect(kycTierLabel("standard", "fr")).toBe("Vérifié Standard");
-    expect(kycTierLabel("standard", "ar")).toBe("موثق قياسي");
-    expect(kycTierLabel("advanced", "fr")).toBe("Vérifié Avancé");
-    expect(kycTierLabel("advanced", "ar")).toBe("موثق متقدم");
-    expect(kycTierLabel(undefined, "fr")).toBe("Non vérifié");
+    expect(kycTierLabel("standard", "fr")).toBe("Verified");
+    expect(kycTierLabel("standard", "ar")).toBe("موثق");
+    expect(kycTierLabel("advanced", "fr")).toBe("Verified");
+    expect(kycTierLabel("advanced", "ar")).toBe("موثق");
+    expect(kycTierLabel(undefined, "fr")).toBe("unverified");
+    expect(isKycVerified("standard")).toBe(true);
+    expect(isKycVerified("advanced")).toBe(true);
+    expect(isKycVerified("unverified")).toBe(false);
   });
 
   it("conserve des copies distinctes pour les éléments de navigation", () => {
