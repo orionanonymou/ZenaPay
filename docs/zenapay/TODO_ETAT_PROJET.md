@@ -137,3 +137,11 @@ Le parcours Cartes utilisateur a également reçu la localisation de plusieurs m
 Validations : `pnpm check`, `pnpm test` (30 réussis, 1 ignoré), `pnpm build` et `git diff --check` réussis. L’audit interactif natif Android/iOS et la validation admin avec une session authentifiée réelle restent non réalisés, conformément aux limites documentées.
 
 Le prochain travail technique recommandé est d’ajouter des tests ciblés sur la persistance FR/AR, les descriptions bilingues des plans et le rendu des badges KYC, puis de poursuivre l’audit des écrans secondaires restants.
+
+## Tests ciblés de localisation — 12 décembre 2026
+
+Le contrôle visuel natif Android/iOS du point 2 reste bloqué faute d’appareil ou d’émulateur disponible dans cette session ; il n’est pas déclaré validé. Le point suivant réalisable a été traité avec `tests/localization.test.ts`.
+
+Les tests couvrent les badges KYC `unverified`, `standard` et `advanced` dans les deux langues, les copies de navigation FR/AR et les contraintes de migration SQL : locales autorisées `fr`/`ar` et descriptions `description_fr`/`description_ar` obligatoires pour les plans.
+
+Résultats : `pnpm check` réussi, `pnpm test` avec 33 tests réussis et 1 ignoré, `pnpm build` réussi et `git diff --check` réussi. La prochaine étape reste la préparation d’une passe native RTL/LTR sur Android et iOS, puis l’audit de sécurité avant pilote.
