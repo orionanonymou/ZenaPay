@@ -104,3 +104,18 @@ Validations du lot : `pnpm check`, `pnpm test` (30 réussis, 1 ignoré), `pnpm b
 Le lot est enregistré dans Git avec le commit `e4f05444cf1cfbefebacf1bccf8c4039c2adbcd2` (`feat: add premium motion UI foundation`) et poussé sur `origin/main`.
 
 La suite de la refonte doit poursuivre par lots visuels sur les écrans Cartes, Profil, Tutoriels, Auth/KYC et les vues admin, avec des animations locales supplémentaires pour les modales, tiroirs et changements d’état, sans toucher aux requêtes, endpoints, rôles, règles de sécurité ou au multilingue FR/AR.
+
+## Refonte UI/UX premium — deuxième lot livré — 12 décembre 2026
+
+Le deuxième lot approfondit les micro-interactions sans modifier les flux métier :
+
+- transition étagée fiable entre les vues Liste, Choix, Récapitulatif, Détails et Recharge de l’écran Cartes ;
+- badge KYC dynamique `Non vérifié`, `Vérifié Standard` ou `Vérifié Avancé` dans l’en-tête Profil ;
+- commutateur de notifications du Profil avec déplacement spring du bouton, sans double déclenchement ;
+- transition étagée entre la liste et le détail des Tutoriels ;
+- transition étagée du parcours Authentification entre saisie du téléphone et saisie du PIN ;
+- entrée animée de l’état KYC et changement animé de l’offre Express/Standard dans le catalogue admin.
+
+Les wrappers de scène utilisant un scale animé ont été écartés après contrôle Web, car ils pouvaient rendre certaines routes vides pendant le bundling React Native Web. Le lot conserve donc `StaggeredEntrance`, déjà validé sur Web, ainsi que les interactions spring/haptiques partagées du premier lot.
+
+Validations du deuxième lot : `pnpm check`, `pnpm test` (30 réussis, 1 ignoré), `pnpm build` et `git diff --check`. Captures Web contrôlées à `375×812` sur Cartes, Profil, Tutoriels, Auth et KYC ; à `768×1024` sur Cartes, Profil et Auth ; et à `1280×800` sur Accueil, Cartes, Profil, Tutoriels et Catalogue admin. Aucun débordement visible dans les captures stabilisées. Une capture d’authentification a été reprise après bundling complet pour éviter l’état transitoire `Bundling…`.
