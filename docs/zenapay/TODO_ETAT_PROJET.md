@@ -119,3 +119,11 @@ Le deuxième lot approfondit les micro-interactions sans modifier les flux méti
 Les wrappers de scène utilisant un scale animé ont été écartés après contrôle Web, car ils pouvaient rendre certaines routes vides pendant le bundling React Native Web. Le lot conserve donc `StaggeredEntrance`, déjà validé sur Web, ainsi que les interactions spring/haptiques partagées du premier lot.
 
 Validations du deuxième lot : `pnpm check`, `pnpm test` (30 réussis, 1 ignoré), `pnpm build` et `git diff --check`. Captures Web stabilisées contrôlées à `375×812` sur Cartes, Profil, Tutoriels, Auth et KYC ; à `768×1024` sur Cartes, Profil et Auth ; et à `1280×800` sur les routes utilisateur Accueil, Cartes, Profil et Tutoriels. Aucun débordement visible dans les captures stabilisées. Le catalogue admin a été sollicité en capture, mais sa route protégée nécessite une session admin interactive : cette capture ne constitue donc pas une validation authentifiée du catalogue. Une capture d’authentification a été reprise après bundling complet pour éviter l’état transitoire `Bundling…`.
+
+## Refonte UI/UX premium — troisième lot admin en cours — 12 décembre 2026
+
+Le troisième lot commence par une amélioration locale et sans risque du shell d’administration : l’onglet correspondant à la route active dispose désormais d’un repère orange vertical, en complément de son fond et de son icône accentués. Le repère fonctionne dans la navigation latérale desktop comme dans la navigation horizontale mobile, sans modifier les routes, les permissions, les requêtes ou les états métier.
+
+Les vues Dashboard, Revue KYC, Utilisateurs et Cartes conservent leurs entrées progressives partagées via `AdminShell` et `StaggeredEntrance`. Une première tentative d’envelopper individuellement les lignes de listes a été écartée après vérification TypeScript, afin de ne pas fragiliser les JSX compacts et les états de chargement/pagination. Les futures animations de lignes devront être introduites avec des composants dédiés plutôt qu’avec des wrappers ajoutés dans des expressions conditionnelles monolignes.
+
+Validation du lot : `pnpm check`, `pnpm test` (30 réussis, 1 ignoré), `pnpm build` et `git diff --check` réussis. Les limites précédentes restent inchangées : pas de validation native Android/iOS et pas de parcours admin authentifié réel déclaré comme validé.
