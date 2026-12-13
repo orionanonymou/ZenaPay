@@ -33,7 +33,7 @@ Le dernier lot traduit aussi la connexion admin, le catalogue admin et les FAQ d
 ## TODO technique restant
 
 1. Poursuivre l’audit des textes français codés en dur dans les écrans secondaires et le panel admin.
-2. Vérifier visuellement les écrans secondaires déjà bilingues `auth/profile`, `language`, `profile-edit`, `support`, `technical` et `auth/login` sur appareils mobiles Android et iOS.
+2. La connexion admin et la redirection d’un accès direct non authentifié vers `/admin/login` ont été vérifiées sur le preview Web, y compris avec la locale arabe persistée. La validation des vues protégées avec une session admin interactive et sur appareils Android/iOS reste nécessaire.
 3. Ajouter des clés de traduction partagées plutôt que des appels `useT` isolés lorsque le volume augmentera.
 4. Les tests automatisés du changement de locale, du rendu des descriptions bilingues des plans et des libellés KYC binaires sont livrés dans `tests/localization.test.ts`; une validation visuelle native reste nécessaire.
 5. Tester visuellement le RTL sur Android et iOS avec les champs téléphone, OTP, PIN, FCFA et cartes masquées ; le contrôle web des écrans utilisateurs principaux est réalisé.
