@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 const routers = readFileSync(new URL("../server/routers.ts", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261213120000_priority2_security_hardening.sql", import.meta.url), "utf8");
+const distributedMigration = readFileSync(new URL("../supabase/migrations/20261213130000_distributed_rate_limit.sql", import.meta.url), "utf8");
+const rateLimit = readFileSync(new URL("../server/rate-limit.ts", import.meta.url), "utf8");
 
 describe("Priorité 2 sécurité", () => {
   it("ne déclare pas la biométrie comme preuve step-up serveur", () => {
@@ -14,5 +16,12 @@ describe("Priorité 2 sécurité", () => {
   it("exige une clé d’idempotence pour créer et recharger une carte", () => {
     expect(routers).toContain('idempotencyKey: z.string().trim().min(8).max(100), stepUpToken');
     expect(routers).not.toContain('idempotencyKey: z.string().trim().min(8).max(100).optional()');
+  });
+
+  it("utilise un compteur distribué et ne stocke pas la clé brute", () => {
+    expect(rateLimit).toContain('.rpc("consume_rate_limit"');
+    expect(rateLimit).toContain("createHash(\"sha256\")");
+    expect(distributedMigration).toContain("create table if not exists public.rate_limit_buckets");
+    expect(distributedMigration).toContain("security definer");
   });
 });

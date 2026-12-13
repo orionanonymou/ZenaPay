@@ -174,8 +174,8 @@ Les prochains changements doivent préserver le couple KYC `unverified`/`verifie
 
 ## Priorité 2 sécurité — 13 décembre 2026
 
-Le traitement de la Priorité 2 a commencé et les corrections suivantes sont intégrées : le step-up serveur accepte uniquement la preuve PIN réellement vérifiée; les anciennes méthodes biométriques sont normalisées en base; les challenges TOTP admin disposent d’un compteur persistant et d’un verrouillage après cinq échecs; les clés d’idempotence sont obligatoires pour la création et la recharge de carte; les modifications du catalogue admin journalisent l’état avant/après.
+Le traitement de la Priorité 2 a commencé et les corrections suivantes sont intégrées : le rate limiting distribué et atomique Supabase couvre désormais les appels sensibles avec un repli local strict; le step-up serveur accepte uniquement la preuve PIN réellement vérifiée; les anciennes méthodes biométriques sont normalisées en base; les challenges TOTP admin disposent d’un compteur persistant et d’un verrouillage après cinq échecs; les clés d’idempotence sont obligatoires pour la création et la recharge de carte; les modifications du catalogue admin journalisent l’état avant/après.
 
 ZenaPay ne persiste pas de PAN ou de CVV dans ses tables de cartes : seules les données minimales nécessaires, dont les quatre derniers chiffres et la référence provider, sont conservées. Le chiffrement au repos du stockage KYC, de Supabase et du provider réel reste à confirmer dans leurs environnements de déploiement.
 
-Le rapport est disponible dans `docs/zenapay/RAPPORT_SECURITE_PRIORITE_2_2026-12-13.md`. Les prochaines étapes sont la réconciliation/outbox avec le provider réel, les tests de concurrence sur environnement Supabase de test et la rotation/révocation avancée des sessions utilisateur.
+Le rapport est disponible dans `docs/zenapay/RAPPORT_SECURITE_PRIORITE_2_2026-12-13.md`. Les prochaines étapes sont l’application et le test de la migration `20261213130000_distributed_rate_limit.sql`, la réconciliation/outbox avec le provider réel, les tests de concurrence sur environnement Supabase de test et la rotation/révocation avancée des sessions utilisateur.

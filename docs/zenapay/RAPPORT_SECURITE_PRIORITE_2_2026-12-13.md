@@ -16,6 +16,10 @@
 
 ## Corrections ajoutées
 
+### 0. Rate limiting distribué
+
+Le limiteur mémoire a été remplacé par un compteur atomique Supabase exposé par la fonction `consume_rate_limit`. Les clés IP/appareil sont hachées avant stockage, les lignes sont verrouillées pendant l’incrément et le compteur est partagé entre les processus. En cas d’indisponibilité de Supabase, un limiteur local borné reste actif afin d’éviter un fonctionnement permissif.
+
 ### 1. Step-up : preuve réellement vérifiée
 
 Le serveur n’accepte plus `method: biometric` et ne peut plus enregistrer une biométrie comme preuve serveur sans attestation vérifiable. Le contrat tRPC accepte désormais uniquement le PIN vérifié par `server/step-up.ts`. La biométrie native peut encore déverrouiller localement l’interface et le PIN sécurisé de l’appareil, mais le serveur journalise uniquement la preuve PIN réellement contrôlée.
@@ -24,7 +28,7 @@ La migration `20261213120000_priority2_security_hardening.sql` normalise les anc
 
 ### 2. Limitation persistante des essais TOTP admin
 
-Le rate limiting mémoire existant est conservé comme première barrière. En complément, chaque challenge admin persiste désormais `failed_attempts` et `locked_until` dans `admin_sessions`. Après cinq codes invalides, le challenge est verrouillé pendant quinze minutes. Le compteur est remis à zéro uniquement après validation réussie et le challenge est alors révoqué avant émission de la session active.
+Le rate limiting distribué couvre également la procédure TOTP. En complément, chaque challenge admin persiste désormais `failed_attempts` et `locked_until` dans `admin_sessions`. Après cinq codes invalides, le challenge est verrouillé pendant quinze minutes. Le compteur est remis à zéro uniquement après validation réussie et le challenge est alors révoqué avant émission de la session active.
 
 ### 3. Idempotence obligatoire des opérations financières
 
@@ -39,7 +43,7 @@ Toute création ou modification de plan est désormais journalisée avec l’ét
 - L’appel externe au provider réel doit être finalisé avec une idempotence native, des états `pending/unknown`, une outbox et une réconciliation lorsque le contrat provider sera connu.
 - La session utilisateur mobile pourrait encore bénéficier d’une rotation de refresh token et d’une révocation serveur dédiée; la durée JWT a déjà été réduite à huit heures.
 - Le chiffrement au repos des documents KYC et des données provider doit être vérifié dans la configuration Supabase et auprès du provider réel, sans stocker de PAN/CVV dans ZenaPay.
-- Les tests de concurrence réels et les validations dynamiques Supabase doivent être exécutés sur un environnement de test dédié.
+- La fonction SQL `consume_rate_limit` et les tests de concurrence réels doivent être vérifiés sur un environnement Supabase de test dédié; une purge périodique des anciens buckets devra aussi être planifiée.
 
 ## Validations attendues après intégration
 
