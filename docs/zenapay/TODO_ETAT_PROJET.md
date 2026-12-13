@@ -35,7 +35,7 @@ Le dernier lot traduit aussi la connexion admin, le catalogue admin et les FAQ d
 1. Poursuivre l’audit des textes français codés en dur dans les écrans secondaires et le panel admin.
 2. Vérifier visuellement les écrans secondaires déjà bilingues `auth/profile`, `language`, `profile-edit`, `support`, `technical` et `auth/login` sur appareils mobiles Android et iOS.
 3. Ajouter des clés de traduction partagées plutôt que des appels `useT` isolés lorsque le volume augmentera.
-4. Ajouter des tests dédiés au changement de locale, au rendu des descriptions de plans et aux libellés KYC.
+4. Les tests automatisés du changement de locale, du rendu des descriptions bilingues des plans et des libellés KYC binaires sont livrés dans `tests/localization.test.ts`; une validation visuelle native reste nécessaire.
 5. Tester visuellement le RTL sur Android et iOS avec les champs téléphone, OTP, PIN, FCFA et cartes masquées ; le contrôle web des écrans utilisateurs principaux est réalisé.
 6. Raccorder un véritable fournisseur WhatsApp Business ou une Edge Function testée ; le payload template actuel ne constitue pas cette intégration.
 7. Raccorder et tester le fournisseur de cartes tiers réel avant toute annonce de mise en production.

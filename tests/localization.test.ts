@@ -1,20 +1,27 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { copy, isKycVerified, kycTierLabel } from "../lib/app-preferences";
+import { copy, isKycVerified, kycTierLabel, normalizeLanguage, translate } from "../lib/app-preferences";
+import { mapCardPlanRow } from "../server/card-plans";
 
 describe("localisation FR/AR", () => {
-  it("expose les trois badges KYC dans les deux langues", () => {
+  it("limite les badges KYC à unverified et verified dans les deux langues", () => {
     expect(kycTierLabel("unverified", "fr")).toBe("unverified");
     expect(kycTierLabel("unverified", "ar")).toBe("غير موثق");
     expect(kycTierLabel("verified", "fr")).toBe("Verified");
     expect(kycTierLabel("verified", "ar")).toBe("موثق");
-    expect(kycTierLabel("verified", "fr")).toBe("Verified");
-    expect(kycTierLabel("verified", "ar")).toBe("موثق");
     expect(kycTierLabel(undefined, "fr")).toBe("unverified");
     expect(isKycVerified("verified")).toBe(true);
-    expect(isKycVerified("verified")).toBe(true);
     expect(isKycVerified("unverified")).toBe(false);
+  });
+
+  it("normalise la locale et applique immédiatement le choix FR/AR", () => {
+    expect(normalizeLanguage("ar")).toBe("ar");
+    expect(normalizeLanguage("fr")).toBe("fr");
+    expect(normalizeLanguage("en")).toBe("fr");
+    expect(normalizeLanguage(undefined)).toBe("fr");
+    expect(translate("fr", "Cartes", "البطاقات")).toBe("Cartes");
+    expect(translate("ar", "Cartes", "البطاقات")).toBe("البطاقات");
   });
 
   it("conserve des copies distinctes pour les éléments de navigation", () => {
@@ -34,5 +41,22 @@ describe("localisation FR/AR", () => {
     expect(migration).toContain("description_ar text");
     expect(migration).toContain("alter column description_fr set not null");
     expect(migration).toContain("alter column description_ar set not null");
+  });
+
+  it("préserve les descriptions bilingues des plans sans données fictives", () => {
+    const plan = mapCardPlanRow({
+      id: 7,
+      product: "Express",
+      duration_months: 1,
+      issuance_fee_xaf: 800,
+      monthly_topup_limit_xaf: 10000000,
+      deposit_limit_xaf: 5000000,
+      description_fr: "Paiements courants",
+      description_ar: "المدفوعات اليومية",
+      active: true,
+    });
+    expect(plan.descriptionFr).toBe("Paiements courants");
+    expect(plan.descriptionAr).toBe("المدفوعات اليومية");
+    expect(plan.description).toBe(plan.descriptionFr);
   });
 });

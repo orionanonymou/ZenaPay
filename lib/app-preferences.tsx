@@ -5,6 +5,14 @@ export type Language = "fr" | "ar";
 export type Profile = { fullName: string; email: string; phone: string; avatarUri?: string; preferredLocale?: Language };
 export type KycTier = "unverified" | "verified";
 
+export function normalizeLanguage(value: unknown): Language {
+  return value === "ar" ? "ar" : "fr";
+}
+
+export function translate(language: Language, french: string, arabic: string) {
+  return language === "ar" ? arabic : french;
+}
+
 const defaultProfile: Profile = { fullName: "Amina Mahamat", email: "amina@example.com", phone: "+235 66 42 18 90" };
 const ProfileContext = createContext<{ profile: Profile; updateProfile: (profile: Partial<Profile>) => Promise<void> } | null>(null);
 const LanguageContext = createContext<{ language: Language; setLanguage: (language: Language) => Promise<void>; label: string } | null>(null);
@@ -16,7 +24,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
   useEffect(() => {
     AsyncStorage.multiGet(["tchadpay.profile", "tchadpay.language"]).then(async ([profileEntry, languageEntry]) => {
       if (profileEntry[1]) setProfile({ ...defaultProfile, ...JSON.parse(profileEntry[1]) });
-      if (languageEntry[1] === "fr" || languageEntry[1] === "ar") { const locale: Language = languageEntry[1]; setLanguageState(locale); setProfile((current) => ({ ...current, preferredLocale: locale })); }
+      if (languageEntry[1] === "fr" || languageEntry[1] === "ar") { const locale = normalizeLanguage(languageEntry[1]); setLanguageState(locale); setProfile((current) => ({ ...current, preferredLocale: locale })); }
       else if (languageEntry[1] === "en") { setLanguageState("fr"); setProfile((current) => ({ ...current, preferredLocale: "fr" })); await AsyncStorage.setItem("tchadpay.language", "fr"); }
     });
   }, []);
@@ -50,7 +58,7 @@ export function useLanguage() {
 
 export function useT() {
   const { language } = useLanguage();
-  return (french: string, arabic: string) => language === "fr" ? french : arabic;
+  return (french: string, arabic: string) => translate(language, french, arabic);
 }
 
 export function kycTierLabel(tier: KycTier | null | undefined, language: Language) {
