@@ -171,3 +171,11 @@ La Priorité 1 sécurité a été traitée point par point. Les recherches `.or(
 - Les tests natifs Android/iOS, le parcours admin authentifié réel et les tests d’acceptation métier complets restent à planifier.
 
 Les prochains changements doivent préserver le couple KYC `unverified`/`verified`, le blocage carte côté serveur et SQL, le stockage privé KYC, l’authentification admin `aal2` et l’absence de secrets dans les bundles frontend.
+
+## Priorité 2 sécurité — 13 décembre 2026
+
+Le traitement de la Priorité 2 a commencé et les corrections suivantes sont intégrées : le step-up serveur accepte uniquement la preuve PIN réellement vérifiée; les anciennes méthodes biométriques sont normalisées en base; les challenges TOTP admin disposent d’un compteur persistant et d’un verrouillage après cinq échecs; les clés d’idempotence sont obligatoires pour la création et la recharge de carte; les modifications du catalogue admin journalisent l’état avant/après.
+
+ZenaPay ne persiste pas de PAN ou de CVV dans ses tables de cartes : seules les données minimales nécessaires, dont les quatre derniers chiffres et la référence provider, sont conservées. Le chiffrement au repos du stockage KYC, de Supabase et du provider réel reste à confirmer dans leurs environnements de déploiement.
+
+Le rapport est disponible dans `docs/zenapay/RAPPORT_SECURITE_PRIORITE_2_2026-12-13.md`. Les prochaines étapes sont la réconciliation/outbox avec le provider réel, les tests de concurrence sur environnement Supabase de test et la rotation/révocation avancée des sessions utilisateur.

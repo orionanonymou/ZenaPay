@@ -40,8 +40,14 @@ export async function beginAdminLogin(email: string, password: string, req: Requ
 export async function verifyAdminChallenge(code: string, req: Request, res: Response) {
   const rawChallenge = getCookie(req, CHALLENGE_COOKIE); if (!rawChallenge) throw new Error("ADMIN_CHALLENGE_INVALID");
   const { data: challenge, error } = await getSupabase().from("admin_sessions").select("*").eq("token_hash", sha256(rawChallenge)).eq("kind", "challenge").is("revoked_at", null).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle(); if (error || !challenge) throw new Error("ADMIN_CHALLENGE_INVALID");
-  const { data: credential } = await getSupabase().from("admin_credentials").select("*").eq("user_id", challenge.user_id).limit(1).maybeSingle(); if (!credential || !credential.totp_enabled || !verifyTotp(code, decryptTotpSecret(credential.totp_secret_ciphertext))) throw new Error("ADMIN_2FA_INVALID");
-  await getSupabase().from("admin_sessions").update({ revoked_at: new Date().toISOString() }).eq("id", challenge.id);
+  if (challenge.locked_until && new Date(challenge.locked_until).getTime() > Date.now()) throw new Error("ADMIN_2FA_LOCKED");
+  const { data: credential } = await getSupabase().from("admin_credentials").select("*").eq("user_id", challenge.user_id).limit(1).maybeSingle();
+  if (!credential || !credential.totp_enabled || !verifyTotp(code, decryptTotpSecret(credential.totp_secret_ciphertext))) {
+    const failures = Math.min(5, Number(challenge.failed_attempts ?? 0) + 1);
+    await getSupabase().from("admin_sessions").update({ failed_attempts: failures, locked_until: failures >= 5 ? new Date(Date.now() + LOCKOUT_MS).toISOString() : null }).eq("id", challenge.id).is("revoked_at", null);
+    throw new Error(failures >= 5 ? "ADMIN_2FA_LOCKED" : "ADMIN_2FA_INVALID");
+  }
+  await getSupabase().from("admin_sessions").update({ revoked_at: new Date().toISOString(), failed_attempts: 0, locked_until: null }).eq("id", challenge.id);
   const rawSession = randomBytes(32).toString("base64url"); const { error: sessionError } = await getSupabase().from("admin_sessions").insert({ token_hash: sha256(rawSession), user_id: challenge.user_id, kind: "active", expires_at: new Date(Date.now() + SESSION_TTL_MS).toISOString(), last_seen_at: new Date().toISOString() }); if (sessionError) throw new Error("ADMIN_AUTH_UNAVAILABLE");
   setCookie(res, req, ACTIVE_COOKIE, rawSession, SESSION_TTL_MS); clearCookie(res, req, CHALLENGE_COOKIE); return { authenticated: true as const };
 }

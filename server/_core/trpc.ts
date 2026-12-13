@@ -34,7 +34,7 @@ export const adminProcedure = t.procedure.use(
   t.middleware(async (opts) => {
     const { ctx, next } = opts;
 
-    if (!ctx.user || ctx.user.role !== "admin" || !ctx.adminSession || ctx.adminSession.userId !== ctx.user.id) {
+    if (!ctx.user || ctx.user.status !== "active" || ctx.user.role !== "admin" || !ctx.adminSession || ctx.adminSession.userId !== ctx.user.id) {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
 

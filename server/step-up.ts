@@ -25,7 +25,7 @@ export async function setUserPin(userId: number, pin: string, currentPin?: strin
   return { saved: true as const };
 }
 
-export async function issueStepUp(input: { userId: number; action: StepUpAction; pin: string; method: "pin" | "biometric"; requestIp?: string; deviceId?: string }) {
+export async function issueStepUp(input: { userId: number; action: StepUpAction; pin: string; method: "pin"; requestIp?: string; deviceId?: string }) {
   const security = await getSecurity(input.userId);
   if (!security?.pin_hash) throw new Error("PIN_NOT_CONFIGURED");
   if (security.pin_locked_until && new Date(security.pin_locked_until).getTime() > Date.now()) throw new Error("PIN_LOCKED");

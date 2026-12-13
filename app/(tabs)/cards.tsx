@@ -67,7 +67,7 @@ export default function CardsScreen() {
       const result = await authenticateBiometric();
       const localPin = result.success ? await getStoredPin() : null;
       if (result.success && localPin) {
-        try { const issued = await stepUp.mutateAsync({ action, pin: localPin, method: "biometric" }); finishSensitiveAction(action, issued.token); return; }
+        try { const issued = await stepUp.mutateAsync({ action, pin: localPin }); finishSensitiveAction(action, issued.token); return; }
         catch { Alert.alert(t("Authentification refusée", "تم رفض المصادقة"), t("Utilisez votre code PIN pour continuer.", "استخدم رمز PIN للمتابعة.")); }
       }
     }
@@ -78,7 +78,7 @@ export default function CardsScreen() {
   const toggleCardStatus = () => { if (!card.id) return; setCardStatus.mutate({ cardId: Number(card.id), status: card.status === "active" ? "frozen" : "active" }); };
   const confirmPin = async () => {
     if (!pendingStepUp) return;
-    try { const issued = await stepUp.mutateAsync({ action: pendingStepUp, pin: pinValue, method: "pin" }); setPendingStepUp(null); finishSensitiveAction(pendingStepUp, issued.token); }
+    try { const issued = await stepUp.mutateAsync({ action: pendingStepUp, pin: pinValue }); setPendingStepUp(null); finishSensitiveAction(pendingStepUp, issued.token); }
     catch (error) { Alert.alert(t("Code PIN incorrect", "رمز PIN غير صحيح"), error instanceof Error ? error.message : t("Veuillez réessayer.", "يرجى المحاولة مرة أخرى.")); setPinValue(""); }
   };
   const openCardAndReveal = (id: string) => { setSelectedCardId(id); setView("details"); void revealSensitive(); };
