@@ -1,5 +1,4 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from "react-native-reanimated";
 import { PropsWithChildren, ReactNode, useEffect } from "react";
@@ -13,14 +12,8 @@ import { useT } from "@/lib/app-preferences";
 
 export { colors } from "@/lib/tchadpay-theme";
 
-function triggerLightHaptic() {
-  if (Platform.OS !== "web") {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-  }
-}
-
 /** Press feedback shared by cards, actions, filters and controls across mobile and web. */
-export function MotionPressable({ children, onPressIn, onPressOut, style, haptic = true, scale = 0.975, ...props }: PressableProps & { haptic?: boolean; scale?: number }) {
+export function MotionPressable({ children, onPressIn, onPressOut, style, scale = 0.975, ...props }: PressableProps & { scale?: number }) {
   const pressed = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressed.value }] }));
 
@@ -31,7 +24,6 @@ export function MotionPressable({ children, onPressIn, onPressOut, style, haptic
         style={style}
         onPressIn={(event) => {
           pressed.value = withSpring(scale, { damping: 16, stiffness: 300, mass: 0.5 });
-          if (haptic) triggerLightHaptic();
           onPressIn?.(event);
         }}
         onPressOut={(event) => {
@@ -107,7 +99,7 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
   return (
     <View style={styles.sectionTitleRow}>
       <Text style={styles.sectionTitle}>{title}</Text>
-      {action ? <MotionPressable onPress={onAction} haptic={false}><Text style={styles.sectionAction}>{action}</Text></MotionPressable> : null}
+      {action ? <MotionPressable onPress={onAction}><Text style={styles.sectionAction}>{action}</Text></MotionPressable> : null}
     </View>
   );
 }
@@ -161,7 +153,7 @@ export function CardPreview({ card, onPress, onReveal, sensitiveVisible = false 
       <View style={styles.previewHeader}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Image source={require("@/assets/zenapay/logo-mark.jpeg")} style={styles.cardLogo} /><View><Text style={styles.previewBank}>ZenaPay</Text><Text style={styles.previewTagline}>{t("SIMPLE. SÉCURISÉ. SANS FRONTIÈRES.", "بسيط. آمن. بلا حدود.")}</Text></View></View><View style={styles.previewNetwork}><Text style={styles.previewVisa}>VISA</Text><Text style={styles.previewDuration}>{card.type === "Express" ? t("1 MOIS", "شهر واحد") : t("3 MOIS", "3 أشهر")}</Text></View></View>
       <View style={styles.previewChipRow}><View style={styles.previewChip}><View style={styles.chipLine} /><View style={styles.chipLine} /><View style={styles.chipLine} /></View><Ionicons name="wifi" size={25} color={colors.blue} style={{ transform: [{ rotate: "90deg" }] }} /></View>
       <Text style={styles.previewHolder}>{card.holder}</Text>
-      <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>{sensitiveVisible ? `0000-0000-0000-${card.last4}` : `••••-••••-••••-${card.last4}`}</Text><MotionPressable onPress={(event) => { event.stopPropagation(); onReveal?.(); }} haptic scale={0.9} hitSlop={10} accessibilityLabel={t("Afficher les informations sensibles", "عرض المعلومات الحساسة")}><Ionicons name={sensitiveVisible ? "eye-off-outline" : "eye-outline"} size={27} color={colors.blue} /></MotionPressable></View>
+      <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>{sensitiveVisible ? `0000-0000-0000-${card.last4}` : `••••-••••-••••-${card.last4}`}</Text><MotionPressable onPress={(event) => { event.stopPropagation(); onReveal?.(); }} scale={0.9} hitSlop={10} accessibilityLabel={t("Afficher les informations sensibles", "عرض المعلومات الحساسة")}><Ionicons name={sensitiveVisible ? "eye-off-outline" : "eye-outline"} size={27} color={colors.blue} /></MotionPressable></View>
       <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>{t("EXPIRE LE", "ينتهي في")}</Text><Text style={styles.previewMeta}>{card.expiry}</Text></View><View><Text style={styles.previewLabel}>CVV</Text><Text style={styles.previewMeta}>{sensitiveVisible ? "328" : "XXX"}</Text></View><View style={styles.previewStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.green : colors.red }]} /><Text style={styles.previewMeta}>{card.status === "active" ? t("Active", "نشطة") : t("Gelée", "مجمدة")}</Text></View></View>
       {card.status === "frozen" ? <View style={styles.frozenOverlay}><Ionicons name="snow" size={18} color={colors.blue} /><Text style={styles.frozenText}>{t("Carte gelée", "بطاقة مجمدة")}</Text></View> : null}
     </MotionPressable>
