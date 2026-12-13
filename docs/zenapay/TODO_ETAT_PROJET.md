@@ -179,3 +179,11 @@ Le traitement de la Priorité 2 a commencé et les corrections suivantes sont in
 ZenaPay ne persiste pas de PAN ou de CVV dans ses tables de cartes : seules les données minimales nécessaires, dont les quatre derniers chiffres et la référence provider, sont conservées. Le chiffrement au repos du stockage KYC, de Supabase et du provider réel reste à confirmer dans leurs environnements de déploiement.
 
 Le rapport est disponible dans `docs/zenapay/RAPPORT_SECURITE_PRIORITE_2_2026-12-13.md`. La purge quotidienne des buckets est désormais planifiée par `pg_cron` via la migration `20261213140000_rate_limit_bucket_retention.sql`. Les prochaines étapes sont la réconciliation/outbox avec le provider réel, les tests de concurrence sur environnement Supabase de test et la rotation/révocation avancée des sessions utilisateur.
+
+## Sessions utilisateur mobiles — implémentation — 13 décembre 2026
+
+Le point 6 est implémenté côté serveur et raccordé au client natif. Les connexions OTP/PIN utilisent `user_sessions` avec access token opaque de 15 minutes, refresh token opaque de 30 jours, hash SHA-256 uniquement en base, rotation atomique à usage unique, révocation globale et purge planifiée. Les tokens natifs sont persistés uniquement dans `expo-secure-store`; OAuth, les sessions cron, l’administration, le KYC, les cartes et les règles `unverified`/`verified` restent séparés et inchangés.
+
+La migration `20261213150000_mobile_session_rotation.sql` a été appliquée au projet Supabase ZenaPay. La table, les deux fonctions SQL et le job `zenapay-user-session-purge` à `03:47 UTC` ont été vérifiés directement. Les tests de contrat couvrent les TTL, le hashage, la rotation à usage unique, la purge et l’absence de logs de tokens.
+
+La validation native complète reste explicitement ouverte : il faut encore exécuter sur Android et iOS un login OTP, un login PIN/biométrique, une expiration d’access token, une rotation réussie, une réutilisation refusée, une révocation globale et deux appareils simultanés sur un environnement de test contrôlé. Le provider de cartes réel et WhatsApp Business restent également hors périmètre livré.

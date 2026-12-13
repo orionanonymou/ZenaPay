@@ -231,6 +231,12 @@ class SDKServer {
     }
 
     const sessionCookie = token || currentSessionCookie(req);
+    const managedSession = await import("../user-session-store").then(({ validateManagedAccessToken }) => validateManagedAccessToken(sessionCookie));
+    if (managedSession) {
+      const managedUser = await db.getUserByOpenId(managedSession.user_open_id);
+      if (!managedUser) throw ForbiddenError("User not found");
+      return managedUser;
+    }
     const session = await this.verifySession(sessionCookie);
 
     if (!session) {

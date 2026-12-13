@@ -1,12 +1,11 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { ENV } from "./_core/env";
-import { sdk } from "./_core/sdk";
-import { getSessionCookieName, getSessionCookieOptions } from "./_core/cookies";
 import { getSupabase } from "./supabase";
 import { upsertUser } from "./db";
 import type { Request, Response } from "express";
 import { recordSecurityAudit } from "./security-audit";
 import { verifyPin } from "./step-up";
+import { issueManagedSession } from "./user-session-store";
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
@@ -130,9 +129,8 @@ export async function verifyOtp(phoneInput: string, code: string, req: Request, 
   await recordSecurityAudit({ eventType: "otp.verified", phone, requestIp: ip, deviceId, status: "accepted" });
   const openId = `phone:${phone}`;
   await upsertUser({ openId, phone, loginMethod: "otp", name: `Client ${phone.slice(-4)}`, lastSignedIn: new Date() });
-  const token = await sdk.createSessionToken(openId, { name: `Client ${phone.slice(-4)}` });
-  res.cookie(getSessionCookieName(req), token, getSessionCookieOptions(req));
-  return { success: true as const, phone };
+  const session = await issueManagedSession({ userOpenId: openId, deviceId: String(req.headers["x-device-id"] ?? ""), req, res });
+  return { ...session, phone };
 }
 
 export async function loginWithPin(phoneInput: string, pin: string, req: Request, res: Response) {
@@ -144,7 +142,6 @@ export async function loginWithPin(phoneInput: string, pin: string, req: Request
   if (securityError) throw new Error("DATABASE_UNAVAILABLE");
   if (!security?.pin_hash || !/^\d{4}$/.test(pin) || !verifyPin(pin, security.pin_hash)) { await recordSecurityAudit({ eventType: "pin_login_failed", userId: Number(user.id), requestIp: req.ip, status: "rejected" }); throw new Error("PIN_LOGIN_INVALID"); }
   await recordSecurityAudit({ eventType: "pin_login_success", userId: Number(user.id), requestIp: req.ip, status: "accepted" });
-  const token = await sdk.createSessionToken(user.open_id, { name: user.name ?? `Client ${phone.slice(-4)}` });
-  res.cookie(getSessionCookieName(req), token, getSessionCookieOptions(req));
-  return { success: true as const, phone };
+  const session = await issueManagedSession({ userOpenId: user.open_id, deviceId: String(req.headers["x-device-id"] ?? ""), req, res });
+  return { ...session, phone };
 }

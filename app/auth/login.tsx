@@ -8,6 +8,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import { trpc } from "@/lib/trpc";
 import { authenticateBiometric, getStoredPin, isBiometricEnabled } from "@/lib/security";
 import { useLanguage, useT } from "@/lib/app-preferences";
+import { setRefreshToken, setSessionToken } from "@/lib/_core/auth";
 
 const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"];
 
@@ -28,7 +29,7 @@ export default function LoginScreen() {
     onError: (error) => Alert.alert(t("Code indisponible", "الرمز غير متاح"), error.message),
   });
   const loginPin = trpc.auth.loginPin.useMutation({
-    onSuccess: () => router.replace("/(tabs)"),
+    onSuccess: async (result) => { await setSessionToken(result.accessToken); await setRefreshToken(result.refreshToken); router.replace("/(tabs)"); },
     onError: (error) => { setPin(""); Alert.alert(t("Connexion refusée", "تم رفض تسجيل الدخول"), error.message === "PIN_LOGIN_INVALID" ? t("Numéro ou PIN incorrect.", "الرقم أو رمز PIN غير صحيح.") : error.message); },
   });
   const continueFlow = () => { if (!valid) return; if (registered === true) return; lookup.mutate({ phone: `+235${phone}` }); };

@@ -1,7 +1,4 @@
-import {
-  getSessionCookieName,
-  getSessionCookieOptions,
-} from "./_core/cookies";
+import { currentSessionCookie } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
@@ -26,6 +23,7 @@ import { getActiveCardPlan, getUserKycTier, listActiveCardPlans, listAdminCardPl
 import { createPrivateKycSignedUrl, uploadPrivateKycDocument } from "./supabase-storage";
 import { getSupabase } from "./supabase";
 import { assertRateLimit, requestKey } from "./rate-limit";
+import { clearAccessCookie, clearRefreshCookie, getRefreshToken, revokeAllManagedSessions, revokeManagedAccessToken, rotateManagedSession } from "./user-session-store";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -54,16 +52,21 @@ export const appRouter = router({
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),
     lookupPhone: publicProcedure.input(z.object({ phone: z.string().min(8).max(20) })).mutation(async ({ ctx, input }) => { const phone = input.phone.replace(/[\s().-]/g, "").replace(/^235/, "+235"); if (!/^\+235[6-9]\d{7}$/.test(phone)) throw new TRPCError({ code: "BAD_REQUEST", message: "PHONE_CHAD_INVALID" }); await assertRateLimit({ scope: "lookup-phone", key: requestKey(ctx.req.ip, phone), limit: 5, windowMs: 15 * 60_000 }); const { data, error } = await getSupabase().from("users").select("id").eq("phone", phone).limit(1).maybeSingle(); if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DATABASE_UNAVAILABLE" }); return { registered: Boolean(data) }; }),
-    logout: publicProcedure.mutation(({ ctx }) => {
-      const cookieOptions = getSessionCookieOptions(ctx.req);
-      ctx.res.clearCookie(getSessionCookieName(ctx.req), {
-        ...cookieOptions,
-        maxAge: -1,
-      });
+    logout: publicProcedure.mutation(async ({ ctx }) => {
+      await revokeManagedAccessToken((ctx.req.headers.authorization || ctx.req.headers.Authorization)?.toString().replace(/^Bearer\s+/i, "") || currentSessionCookie(ctx.req));
+      clearAccessCookie(ctx.req, ctx.res);
+      clearRefreshCookie(ctx.req, ctx.res);
       return {
         success: true,
       } as const;
     }),
+    refresh: publicProcedure.mutation(async ({ ctx }) => {
+      const refreshToken = getRefreshToken(ctx.req);
+      if (!refreshToken) throw new TRPCError({ code: "UNAUTHORIZED", message: "SESSION_REFRESH_REQUIRED" });
+      await assertRateLimit({ scope: "session-refresh", key: requestKey(ctx.req.ip, String(ctx.req.headers["x-device-id"] ?? "")), limit: 12, windowMs: 15 * 60_000 });
+      try { return await rotateManagedSession({ refreshToken, deviceId: String(ctx.req.headers["x-device-id"] ?? ""), req: ctx.req, res: ctx.res }); } catch { clearRefreshCookie(ctx.req, ctx.res); throw new TRPCError({ code: "UNAUTHORIZED", message: "SESSION_REFRESH_INVALID" }); }
+    }),
+    revokeAll: protectedProcedure.mutation(async ({ ctx }) => { await revokeAllManagedSessions(ctx.user.openId); clearAccessCookie(ctx.req, ctx.res); clearRefreshCookie(ctx.req, ctx.res); return { success: true as const }; }),
     loginPin: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), pin: z.string().regex(/^\d{4}$/) })).mutation(async ({ ctx, input }) => { await assertRateLimit({ scope: "login-pin", key: requestKey(ctx.req.ip), limit: 5, windowMs: 15 * 60_000 }); try { return await loginWithPin(input.phone, input.pin, ctx.req, ctx.res); } catch (error) { const message = error instanceof Error ? error.message : "PIN_LOGIN_INVALID"; if (message === "PIN_LOGIN_INVALID") throw new TRPCError({ code: "UNAUTHORIZED", message }); throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message }); } }),
   }),
   otp: router({

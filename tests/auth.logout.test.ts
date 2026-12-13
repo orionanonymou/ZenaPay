@@ -41,17 +41,17 @@ function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] }
   return { ctx, clearedCookies };
 }
 
-// TODO: Remove `.skip` below once you implement user authentication
-describe.skip("auth.logout", () => {
-  it("clears the session cookie and reports success", async () => {
+describe("auth.logout", () => {
+  it("clears the access and refresh cookies and reports success", async () => {
     const { ctx, clearedCookies } = createAuthContext();
     const caller = appRouter.createCaller(ctx);
 
     const result = await caller.auth.logout();
 
     expect(result).toEqual({ success: true });
-    expect(clearedCookies).toHaveLength(1);
-    expect(clearedCookies[0]?.name).toBe(getSessionCookieName(ctx.req));
+    expect(clearedCookies).toHaveLength(2);
+    expect(clearedCookies.map((cookie) => cookie.name)).toContain(getSessionCookieName(ctx.req));
+    expect(clearedCookies.map((cookie) => cookie.name)).toContain("__Host-zenapay_refresh");
     expect(clearedCookies[0]?.options).toMatchObject({
       maxAge: -1,
       secure: true,

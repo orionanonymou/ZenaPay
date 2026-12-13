@@ -40,10 +40,16 @@ Les clés d’idempotence sont maintenant obligatoires pour `cards.create` et `c
 
 Toute création ou modification de plan est désormais journalisée avec l’état avant et après, l’administrateur, l’adresse IP et l’identifiant du plan. L’accès reste réservé à une session admin active avec 2FA validée.
 
+### 5. Sessions utilisateur mobiles
+
+Les connexions OTP et PIN émettent désormais une session opaque enregistrée dans `user_sessions`. L’access token a une durée de quinze minutes et le refresh token une durée de trente jours; seuls leurs hash SHA-256 sont persistés. Le refresh token est à usage unique : la RPC atomique `rotate_user_session` verrouille l’ancienne ligne, la révoque et crée la nouvelle session dans la même famille. Une seconde utilisation du token remplacé est donc refusée. Les sessions peuvent être révoquées individuellement par access token ou globalement par utilisateur, et la purge Supabase `zenapay-user-session-purge` s’exécute chaque jour à 03:47 UTC.
+
+Sur le client natif, les deux tokens sont stockés exclusivement dans `expo-secure-store`. Le refresh token est envoyé au serveur via l’en-tête `x-refresh-token`, sans être écrit dans les journaux, AsyncStorage ou le code frontend. Le flux OAuth/cron JWT existant reste inchangé. Le changement d’appareil est conservé dans `device_id` et une rotation ne change pas de famille de session.
+
 ## Limites restantes
 
 - L’appel externe au provider réel doit être finalisé avec une idempotence native, des états `pending/unknown`, une outbox et une réconciliation lorsque le contrat provider sera connu.
-- La session utilisateur mobile pourrait encore bénéficier d’une rotation de refresh token et d’une révocation serveur dédiée; la durée JWT a déjà été réduite à huit heures.
+- La rotation, l’expiration et la révocation serveur des sessions OTP/PIN sont maintenant implémentées. La rotation dynamique sur un environnement Supabase de test, la réutilisation effective d’un refresh token, la révocation entre plusieurs appareils et le parcours réel sur appareils Android/iOS restent à exécuter avant déclaration de validation native complète.
 - Le chiffrement au repos des documents KYC et des données provider doit être vérifié dans la configuration Supabase et auprès du provider réel, sans stocker de PAN/CVV dans ZenaPay.
 - La fonction SQL `consume_rate_limit` et les tests de concurrence réels doivent être vérifiés sur un environnement Supabase de test dédié; la purge quotidienne est maintenant planifiée via `pg_cron`.
 
@@ -53,3 +59,5 @@ Toute création ou modification de plan est désormais journalisée avec l’ét
 - `pnpm test`
 - `pnpm build`
 - `git diff --check`
+
+Les validations locales de cette passe sont réussies : TypeScript, build serveur, `pnpm test` (50 tests réussis) et `git diff --check`. La vérification Supabase confirme la présence de `user_sessions`, des RPC `rotate_user_session`/`purge_user_sessions` et du job `zenapay-user-session-purge`.

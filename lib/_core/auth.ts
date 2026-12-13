@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
-import { SESSION_TOKEN_KEY, USER_INFO_KEY } from "@/constants/oauth";
+import { REFRESH_TOKEN_KEY, SESSION_TOKEN_KEY, USER_INFO_KEY } from "@/constants/oauth";
 
 export type User = {
   id: number;
@@ -58,10 +58,25 @@ export async function removeSessionToken(): Promise<void> {
     // Use SecureStore for native
     console.log("[Auth] Removing session token...");
     await SecureStore.deleteItemAsync(SESSION_TOKEN_KEY);
+    await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
     console.log("[Auth] Session token removed from SecureStore successfully");
   } catch {
     console.error("[Auth] Failed to remove session token");
   }
+}
+
+export async function getRefreshToken(): Promise<string | null> {
+  if (Platform.OS === "web") return null;
+  try {
+    return await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export async function setRefreshToken(token: string): Promise<void> {
+  if (Platform.OS === "web") return;
+  await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, token);
 }
 
 export async function getUserInfo(): Promise<User | null> {

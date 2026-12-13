@@ -27,7 +27,11 @@ export function createTRPCClient() {
         transformer: superjson,
         async headers() {
           const token = await Auth.getSessionToken();
-          return token ? { Authorization: `Bearer ${token}` } : {};
+          const refreshToken = await Auth.getRefreshToken();
+          return {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(refreshToken ? { "x-refresh-token": refreshToken } : {}),
+          };
         },
         // Custom fetch to include credentials for cookie-based auth
         fetch(url, options) {
