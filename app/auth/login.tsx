@@ -62,8 +62,8 @@ export default function LoginScreen() {
 
           <StaggeredEntrance distance={10} style={{ alignItems: "center", paddingTop: 28 }}>
             <BrandMark />
-            <Text style={{ color: colors.text, fontSize: 28, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 34 }}>{isPinStep ? t("Heureux de vous revoir", "سعيدون بعودتك") : t("Heureux de vous revoir", "سعيدون بعودتك")}</Text>
-            <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 9, maxWidth: 310 }}>{isPinStep ? t("Confirmez votre identité pour continuer.", "أكد هويتك للمتابعة.") : t("Entrez votre numéro pour continuer.", "أدخل رقم هاتفك للمتابعة.")}</Text>
+            <Text style={{ color: colors.text, fontSize: 28, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 34 }}>{isPinStep ? t("Confirmez votre identité", "أكد هويتك") : t("Heureux de vous revoir", "سعيدون بعودتك")}</Text>
+            <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 9, maxWidth: 310 }}>{isPinStep ? t("Saisissez votre code PIN pour continuer.", "أدخل رمز PIN للمتابعة.") : t("Entrez votre numéro pour continuer.", "أدخل رقم هاتفك للمتابعة.")}</Text>
           </StaggeredEntrance>
 
           <StaggeredEntrance key={isPinStep ? "pin" : "phone"} distance={12} style={{ marginTop: 34 }}>
@@ -75,13 +75,18 @@ export default function LoginScreen() {
             </View>
 
             {isPinStep ? <>
-              <Text style={{ color: colors.muted, textAlign: "center", marginTop: 28, fontSize: 13 }}>{t("Votre code PIN à 4 chiffres", "رمز PIN الخاص بك المكون من 4 أرقام")}</Text>
-              <View style={{ flexDirection: "row", justifyContent: "center", gap: 16, marginTop: 17, direction: "ltr" }}>{[0, 1, 2, 3].map((index) => <View key={index} style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: index < pin.length ? colors.orange : colors.border }} />)}</View>
+              <View style={{ alignItems: "center", marginTop: 24 }}>
+                <Text style={{ color: colors.muted, fontSize: 13 }}>{t("Numéro vérifié", "الرقم موثق")}</Text>
+                <Text style={{ color: colors.text, fontSize: 16, fontWeight: "900", marginTop: 5, direction: "ltr" }}>+235 {phone}</Text>
+                <MotionPressable onPress={() => { setPin(""); setRegistered(null); }} style={{ marginTop: 8 }}><Text style={{ color: colors.blue, fontSize: 12, fontWeight: "800" }}>{t("Changer de numéro", "تغيير الرقم")}</Text></MotionPressable>
+              </View>
+              <Text style={{ color: colors.muted, textAlign: "center", marginTop: 27, fontSize: 13 }}>{t("Votre code PIN à 4 chiffres", "رمز PIN الخاص بك المكون من 4 أرقام")}</Text>
+              <View style={{ flexDirection: "row", justifyContent: "center", gap: 10, marginTop: 15, direction: "ltr" }}>{[0, 1, 2, 3].map((index) => <View key={index} style={{ width: 58, height: 62, borderRadius: 14, borderWidth: 1.5, borderColor: index < pin.length ? colors.orange : colors.border, backgroundColor: index < pin.length ? colors.orangeSoft : colors.surface, alignItems: "center", justifyContent: "center" }}><Text style={{ color: index < pin.length ? colors.orange : colors.border, fontSize: 25, fontWeight: "900" }}>{index < pin.length ? "•" : ""}</Text></View>)}</View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginTop: 24, maxWidth: 270, alignSelf: "center", direction: "ltr" }}>{digits.map((digit) => <MotionPressable key={digit} onPress={() => pressDigit(digit)} style={{ width: 82, height: 58, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.text, fontSize: digit === "⌫" ? 25 : 24, fontWeight: "700" }}>{digit}</Text></MotionPressable>)}</View>
               <View style={{ marginTop: 12 }}><PrimaryButton disabled={pin.length !== 4 || loginPin.isPending} onPress={submitPin}>{loginPin.isPending ? t("Connexion…", "جارٍ تسجيل الدخول…") : t("Valider", "تأكيد")}</PrimaryButton></View>
-              <View style={{ marginTop: 10 }}><SecondaryButton icon="finger-print" onPress={() => void biometricLogin()}>{t("S’identifier par biométrie", "تسجيل الدخول بالبيانات الحيوية")}</SecondaryButton></View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 16 }}><View style={{ flex: 1, height: 1, backgroundColor: colors.border }} /><Text style={{ color: colors.muted, fontSize: 12 }}>{t("ou", "أو")}</Text><View style={{ flex: 1, height: 1, backgroundColor: colors.border }} /></View>
+              <View><SecondaryButton icon="finger-print" onPress={() => void biometricLogin()}>{t("S’identifier par biométrie", "تسجيل الدخول بالبيانات الحيوية")}</SecondaryButton></View>
               <MotionPressable onPress={() => Alert.alert(t("Réinitialisation du PIN", "إعادة تعيين رمز PIN"), t("Le parcours sécurisé de récupération sera disponible dans l’écran dédié.", "سيتوفر مسار الاسترداد الآمن في الشاشة المخصصة."))} style={{ alignItems: "center", marginTop: 17 }}><Text style={{ color: colors.blue, fontSize: 13, fontWeight: "800" }}>{t("Code PIN oublié ?", "هل نسيت رمز PIN؟")}</Text></MotionPressable>
-              <MotionPressable onPress={() => setRegistered(null)} style={{ alignItems: "center", marginTop: 19 }}><Text style={{ color: colors.muted, fontSize: 13, fontWeight: "700" }}>{t("Changer de numéro", "تغيير الرقم")}</Text></MotionPressable>
             </> : <>
               <View style={{ marginTop: 26 }}><PrimaryButton disabled={!valid || busy} icon="arrow-forward-outline" onPress={continueFlow}>{busy ? t("Vérification…", "جارٍ التحقق…") : t("Continuer", "متابعة")}</PrimaryButton></View>
               <MotionPressable onPress={continueFlow} disabled={!valid || busy} style={{ alignItems: "center", marginTop: 18 }}><Text style={{ color: colors.blue, fontSize: 13, fontWeight: "800" }}>{t("Pas encore de compte ? S’inscrire", "ليس لديك حساب؟ سجّل الآن")}</Text></MotionPressable>
