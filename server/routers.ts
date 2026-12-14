@@ -75,7 +75,7 @@ export const appRouter = router({
         throw new TRPCError({ code, message });
       }
     }),
-    confirmPinReset: publicProcedure.input(z.object({ challengeId: z.string().uuid(), code: z.string().regex(/^\d{6}$/), newPin: z.string().regex(/^\d{4}$/), confirmPin: z.string().regex(/^\d{4}$/) })).mutation(async ({ ctx, input }) => {
+    confirmPinReset: publicProcedure.input(z.object({ challengeId: z.string().uuid(), code: z.string().regex(/^\d{6}$/), newPin: z.string().regex(/^\d{6}$/), confirmPin: z.string().regex(/^\d{6}$/) })).mutation(async ({ ctx, input }) => {
       if (input.newPin !== input.confirmPin) throw new TRPCError({ code: "BAD_REQUEST", message: "PIN_CONFIRMATION_MISMATCH" });
       await assertRateLimit({ scope: "pin-reset-confirm", key: requestKey(ctx.req.ip, input.challengeId), limit: 8, windowMs: 15 * 60_000 });
       try { return await confirmPinReset({ challengeId: input.challengeId, code: input.code, newPin: input.newPin, req: ctx.req, res: ctx.res }); } catch (error) {
@@ -85,7 +85,7 @@ export const appRouter = router({
       }
     }),
     revokeAll: protectedProcedure.mutation(async ({ ctx }) => { await revokeAllManagedSessions(ctx.user.openId); clearAccessCookie(ctx.req, ctx.res); clearRefreshCookie(ctx.req, ctx.res); return { success: true as const }; }),
-    loginPin: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), pin: z.string().regex(/^\d{4}$/) })).mutation(async ({ ctx, input }) => { await assertRateLimit({ scope: "login-pin", key: requestKey(ctx.req.ip), limit: 5, windowMs: 15 * 60_000 }); try { return await loginWithPin(input.phone, input.pin, ctx.req, ctx.res); } catch (error) { const message = error instanceof Error ? error.message : "PIN_LOGIN_INVALID"; if (message === "PIN_LOGIN_INVALID") throw new TRPCError({ code: "UNAUTHORIZED", message }); throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message }); } }),
+    loginPin: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), pin: z.string().regex(/^\d{6}$/) })).mutation(async ({ ctx, input }) => { await assertRateLimit({ scope: "login-pin", key: requestKey(ctx.req.ip), limit: 5, windowMs: 15 * 60_000 }); try { return await loginWithPin(input.phone, input.pin, ctx.req, ctx.res); } catch (error) { const message = error instanceof Error ? error.message : "PIN_LOGIN_INVALID"; if (message === "PIN_LOGIN_INVALID") throw new TRPCError({ code: "UNAUTHORIZED", message }); throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message }); } }),
   }),
   otp: router({
     request: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), deviceId: z.string().max(128).optional(), locale: z.enum(["fr", "ar"]).optional() })).mutation(async ({ ctx, input }) => {
@@ -139,8 +139,8 @@ export const appRouter = router({
     }),
   }),
   security: router({
-    setPin: protectedProcedure.input(z.object({ pin: z.string().regex(/^\d{4}$/), currentPin: z.string().regex(/^\d{4}$/).optional() })).mutation(async ({ ctx, input }) => { try { return await setUserPin(ctx.user.id, input.pin, input.currentPin); } catch (error) { if (error instanceof Error && error.message === "CURRENT_PIN_REQUIRED") throw new TRPCError({ code: "FORBIDDEN", message: error.message }); throw error; } }),
-    stepUp: protectedProcedure.input(z.object({ action: z.enum(["create_card", "top_up", "reveal_card", "change_phone"]), pin: z.string().regex(/^\d{4}$/) })).mutation(({ ctx, input }) => issueStepUp({ userId: ctx.user.id, action: input.action as StepUpAction, pin: input.pin, method: "pin", requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined })),
+    setPin: protectedProcedure.input(z.object({ pin: z.string().regex(/^\d{6}$/), currentPin: z.string().regex(/^\d{6}$/).optional() })).mutation(async ({ ctx, input }) => { try { return await setUserPin(ctx.user.id, input.pin, input.currentPin); } catch (error) { if (error instanceof Error && error.message === "CURRENT_PIN_REQUIRED") throw new TRPCError({ code: "FORBIDDEN", message: error.message }); throw error; } }),
+    stepUp: protectedProcedure.input(z.object({ action: z.enum(["create_card", "top_up", "reveal_card", "change_phone"]), pin: z.string().regex(/^\d{6}$/) })).mutation(({ ctx, input }) => issueStepUp({ userId: ctx.user.id, action: input.action as StepUpAction, pin: input.pin, method: "pin", requestIp: ctx.req.ip, deviceId: String(ctx.req.headers["x-device-id"] ?? "").slice(0, 128) || undefined })),
   }),
 
   adminDashboard: router({
@@ -195,7 +195,7 @@ export const appRouter = router({
       } catch {
         throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_UNAVAILABLE" });
       }
-      if (!/^\d{4}$/.test(providerCard.last4)) throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_RESPONSE_INVALID" });
+      if (!/^\d{6}$/.test(providerCard.last4)) throw new TRPCError({ code: "BAD_GATEWAY", message: "CARD_PROVIDER_RESPONSE_INVALID" });
       const createdCard = await insertVirtualCard({
         userId: ctx.user.id,
         creationRequestId: idempotencyKey,

@@ -58,7 +58,7 @@ export async function requestPinReset(input: { phone: string; locale?: "fr" | "a
 }
 
 export async function confirmPinReset(input: { challengeId: string; code: string; newPin: string; req: Request; res: Response }) {
-  if (!/^[0-9a-f-]{36}$/.test(input.challengeId) || !/^\d{6}$/.test(input.code) || !/^\d{4}$/.test(input.newPin)) throw new Error("PIN_RESET_INVALID");
+  if (!/^[0-9a-f-]{36}$/.test(input.challengeId) || !/^\d{6}$/.test(input.code) || !/^\d{6}$/.test(input.newPin)) throw new Error("PIN_RESET_INVALID");
   const ip = getIp(input.req);
   const deviceId = String(input.req.headers["x-device-id"] ?? "").slice(0, 128) || "unknown";
   const { data, error } = await getSupabase().rpc("confirm_pin_reset", {

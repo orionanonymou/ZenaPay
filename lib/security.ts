@@ -15,7 +15,7 @@ async function getValue(key: string) {
 }
 
 export async function savePin(pin: string) {
-  if (!/^\d{4}$/.test(pin)) throw new Error("Le PIN doit contenir 4 chiffres.");
+  if (!/^\d{6}$/.test(pin)) throw new Error("Le PIN doit contenir 6 chiffres.");
   await setValue(PIN_KEY, pin);
 }
 export async function hasPin() { return Boolean(await getValue(PIN_KEY)); }

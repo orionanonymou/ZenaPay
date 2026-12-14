@@ -13,9 +13,9 @@ export function verifyPin(pin: string, encoded: string) { const [, nText, rText,
 async function getSecurity(userId: number) { const { data, error } = await getSupabase().from("user_security").select("user_id,pin_hash,pin_failed_attempts,pin_locked_until").eq("user_id", userId).limit(1).maybeSingle(); if (error) throw new Error("DATABASE_UNAVAILABLE"); return data as SecurityRow | null; }
 
 export async function setUserPin(userId: number, pin: string, currentPin?: string) {
-  if (!/^\d{4}$/.test(pin)) throw new Error("PIN_INVALID");
+  if (!/^\d{6}$/.test(pin)) throw new Error("PIN_INVALID");
   const security = await getSecurity(userId);
-  if (security?.pin_hash && (!currentPin || !/^\d{4}$/.test(currentPin) || !verifyPin(currentPin, security.pin_hash))) {
+  if (security?.pin_hash && (!currentPin || !/^\d{6}$/.test(currentPin) || !verifyPin(currentPin, security.pin_hash))) {
     await recordSecurityAudit({ eventType: "security.pin_change_rejected", userId, status: "rejected" });
     throw new Error("CURRENT_PIN_REQUIRED");
   }
@@ -29,7 +29,7 @@ export async function issueStepUp(input: { userId: number; action: StepUpAction;
   const security = await getSecurity(input.userId);
   if (!security?.pin_hash) throw new Error("PIN_NOT_CONFIGURED");
   if (security.pin_locked_until && new Date(security.pin_locked_until).getTime() > Date.now()) throw new Error("PIN_LOCKED");
-  if (!/^\d{4}$/.test(input.pin) || !verifyPin(input.pin, security.pin_hash)) {
+  if (!/^\d{6}$/.test(input.pin) || !verifyPin(input.pin, security.pin_hash)) {
     const failures = Number(security.pin_failed_attempts ?? 0) + 1;
     await getSupabase().from("user_security").update({ pin_failed_attempts: failures, pin_locked_until: failures >= 5 ? new Date(Date.now() + PIN_LOCKOUT_MS).toISOString() : null, updated_at: new Date().toISOString() }).eq("user_id", input.userId);
     await recordSecurityAudit({ eventType: failures >= 5 ? "security.pin_locked" : "security.pin_failed", userId: input.userId, requestIp: input.requestIp, deviceId: input.deviceId, status: failures >= 5 ? "blocked" : "rejected", metadata: { action: input.action, attempts: failures } });

@@ -140,7 +140,7 @@ export async function loginWithPin(phoneInput: string, pin: string, req: Request
   if (!user || user.status !== "active") throw new Error("PIN_LOGIN_INVALID");
   const { data: security, error: securityError } = await getSupabase().from("user_security").select("pin_hash").eq("user_id", user.id).limit(1).maybeSingle();
   if (securityError) throw new Error("DATABASE_UNAVAILABLE");
-  if (!security?.pin_hash || !/^\d{4}$/.test(pin) || !verifyPin(pin, security.pin_hash)) { await recordSecurityAudit({ eventType: "pin_login_failed", userId: Number(user.id), requestIp: req.ip, status: "rejected" }); throw new Error("PIN_LOGIN_INVALID"); }
+  if (!security?.pin_hash || !/^\d{6}$/.test(pin) || !verifyPin(pin, security.pin_hash)) { await recordSecurityAudit({ eventType: "pin_login_failed", userId: Number(user.id), requestIp: req.ip, status: "rejected" }); throw new Error("PIN_LOGIN_INVALID"); }
   await recordSecurityAudit({ eventType: "pin_login_success", userId: Number(user.id), requestIp: req.ip, status: "accepted" });
   const session = await issueManagedSession({ userOpenId: user.open_id, deviceId: String(req.headers["x-device-id"] ?? ""), req, res });
   return { ...session, phone };

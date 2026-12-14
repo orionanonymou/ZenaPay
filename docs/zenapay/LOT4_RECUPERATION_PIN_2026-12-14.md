@@ -6,7 +6,7 @@
 
 ## Fonctionnalités livrées
 
-Le parcours mobile `/auth/pin-reset` demande le numéro tchadien au format `+235`, envoie un OTP séparé du parcours de connexion/inscription, puis permet de saisir l’OTP, un nouveau PIN à quatre chiffres et sa confirmation. L’écran est bilingue français/arabe, adapte la direction RTL/LTR et conserve les numéros, OTP et PIN en LTR. Le renvoi est protégé par un minuteur d’une minute.
+Le parcours mobile `/auth/pin-reset` demande le numéro tchadien au format `+235`, envoie un OTP séparé du parcours de connexion/inscription, puis permet de saisir l’OTP, un nouveau PIN à six chiffres et sa confirmation. L’écran est bilingue français/arabe, adapte la direction RTL/LTR et conserve les numéros, OTP et PIN en LTR. Le renvoi est protégé par un minuteur d’une minute.
 
 Le serveur utilise un challenge dédié `pin_reset_challenges`. Le code OTP n’est jamais stocké en clair : seul son HMAC est persisté. Le challenge expire après cinq minutes, accepte au maximum cinq tentatives et est verrouillé après le cinquième échec. Les comptes inexistants ou inactifs reçoivent une réponse générique afin de limiter l’énumération des comptes, tandis que les événements de sécurité sont journalisés sans secret ni PIN.
 
