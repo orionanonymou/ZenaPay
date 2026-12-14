@@ -24,6 +24,7 @@ import { createPrivateKycSignedUrl, uploadPrivateKycDocument } from "./supabase-
 import { getSupabase } from "./supabase";
 import { assertRateLimit, requestKey } from "./rate-limit";
 import { clearAccessCookie, clearRefreshCookie, getRefreshToken, revokeAllManagedSessions, revokeManagedAccessToken, rotateManagedSession } from "./user-session-store";
+import { confirmPinReset, requestPinReset } from "./pin-reset";
 
 const MAX_KYC_BYTES = 8 * 1024 * 1024;
 const ALLOWED_KYC_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -65,6 +66,23 @@ export const appRouter = router({
       if (!refreshToken) throw new TRPCError({ code: "UNAUTHORIZED", message: "SESSION_REFRESH_REQUIRED" });
       await assertRateLimit({ scope: "session-refresh", key: requestKey(ctx.req.ip, String(ctx.req.headers["x-device-id"] ?? "")), limit: 12, windowMs: 15 * 60_000 });
       try { return await rotateManagedSession({ refreshToken, deviceId: String(ctx.req.headers["x-device-id"] ?? ""), req: ctx.req, res: ctx.res }); } catch { clearRefreshCookie(ctx.req, ctx.res); throw new TRPCError({ code: "UNAUTHORIZED", message: "SESSION_REFRESH_INVALID" }); }
+    }),
+    requestPinReset: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), locale: z.enum(["fr", "ar"]).optional() })).mutation(async ({ ctx, input }) => {
+      await assertRateLimit({ scope: "pin-reset-request", key: requestKey(ctx.req.ip, input.phone), limit: 3, windowMs: 15 * 60_000 });
+      try { return await requestPinReset({ phone: input.phone, locale: input.locale, req: ctx.req }); } catch (error) {
+        const message = error instanceof Error ? error.message : "PIN_RESET_REQUEST_FAILED";
+        const code = message === "PHONE_CHAD_INVALID" ? "BAD_REQUEST" : message === "PIN_RESET_COOLDOWN" || message === "OTP_RATE_LIMITED" ? "TOO_MANY_REQUESTS" : message === "OTP_DELIVERY_NOT_CONFIGURED" || message === "OTP_DELIVERY_FAILED" ? "PRECONDITION_FAILED" : "INTERNAL_SERVER_ERROR";
+        throw new TRPCError({ code, message });
+      }
+    }),
+    confirmPinReset: publicProcedure.input(z.object({ challengeId: z.string().uuid(), code: z.string().regex(/^\d{6}$/), newPin: z.string().regex(/^\d{4}$/), confirmPin: z.string().regex(/^\d{4}$/) })).mutation(async ({ ctx, input }) => {
+      if (input.newPin !== input.confirmPin) throw new TRPCError({ code: "BAD_REQUEST", message: "PIN_CONFIRMATION_MISMATCH" });
+      await assertRateLimit({ scope: "pin-reset-confirm", key: requestKey(ctx.req.ip, input.challengeId), limit: 8, windowMs: 15 * 60_000 });
+      try { return await confirmPinReset({ challengeId: input.challengeId, code: input.code, newPin: input.newPin, req: ctx.req, res: ctx.res }); } catch (error) {
+        const message = error instanceof Error ? error.message : "PIN_RESET_INVALID";
+        const code = message === "PIN_RESET_INVALID" || message === "PIN_RESET_EXPIRED" || message === "PIN_RESET_LOCKED" ? "UNAUTHORIZED" : message === "PIN_RESET_USER_UNAVAILABLE" ? "FORBIDDEN" : "INTERNAL_SERVER_ERROR";
+        throw new TRPCError({ code, message });
+      }
     }),
     revokeAll: protectedProcedure.mutation(async ({ ctx }) => { await revokeAllManagedSessions(ctx.user.openId); clearAccessCookie(ctx.req, ctx.res); clearRefreshCookie(ctx.req, ctx.res); return { success: true as const }; }),
     loginPin: publicProcedure.input(z.object({ phone: z.string().min(8).max(20), pin: z.string().regex(/^\d{4}$/) })).mutation(async ({ ctx, input }) => { await assertRateLimit({ scope: "login-pin", key: requestKey(ctx.req.ip), limit: 5, windowMs: 15 * 60_000 }); try { return await loginWithPin(input.phone, input.pin, ctx.req, ctx.res); } catch (error) { const message = error instanceof Error ? error.message : "PIN_LOGIN_INVALID"; if (message === "PIN_LOGIN_INVALID") throw new TRPCError({ code: "UNAUTHORIZED", message }); throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message }); } }),

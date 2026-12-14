@@ -61,3 +61,14 @@ Sur le client natif, les deux tokens sont stockés exclusivement dans `expo-secu
 - `git diff --check`
 
 Les validations locales de cette passe sont réussies : TypeScript, build serveur, `pnpm test` (50 tests réussis) et `git diff --check`. La vérification Supabase confirme la présence de `user_sessions`, des RPC `rotate_user_session`/`purge_user_sessions` et du job `zenapay-user-session-purge`.
+
+
+## 6. Récupération sécurisée du PIN — lot 4 — 14 décembre 2026
+
+Le parcours de récupération utilise une table dédiée `pin_reset_challenges`, séparée des challenges OTP de connexion et d’inscription. Les codes sont générés aléatoirement et persistés uniquement sous forme de HMAC avec le secret OTP serveur. La durée de validité est de cinq minutes, le nombre d’essais est plafonné à cinq et le challenge est verrouillé après le dernier échec. Les comptes inexistants ou inactifs reçoivent une réponse générique.
+
+La RPC `confirm_pin_reset` est `SECURITY DEFINER`, fixe son `search_path`, verrouille le challenge avec `FOR UPDATE`, remplace le hash scrypt du PIN, révoque les sessions mobiles encore actives et écrit les événements de sécurité sans exposer le PIN, le code OTP ou les tokens. Après confirmation, le serveur émet une nouvelle session mobile. La purge des challenges expirés, vérifiés ou verrouillés est planifiée quotidiennement par `pg_cron` à 04:17 UTC.
+
+La migration `20261214150000_pin_reset_security.sql` a été appliquée et les objets Supabase ont été vérifiés : table, RPC, fonction de purge et job `zenapay-pin-reset-purge`. Le code conserve le modèle KYC strict `unverified`/`verified`, le stockage privé KYC, la rotation des sessions et les contrôles existants.
+
+Les validations locales de ce lot sont réussies : TypeScript, 53 tests Vitest, build serveur et `git diff --check`. Restent à réaliser avant une déclaration de validation complète : essais dynamiques de concurrence et de révocation sur un environnement Supabase de test, parcours Android/iOS avec clavier et biométrie locale, et raccordement éventuel à un véritable fournisseur WhatsApp Business. Le transport OTP actuel ne constitue pas à lui seul une preuve d’intégration WhatsApp Business.

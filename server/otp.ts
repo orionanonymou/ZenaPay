@@ -47,7 +47,7 @@ async function getPreferredLocale(phone: string): Promise<"fr" | "ar"> {
   return data?.preferred_locale === "ar" ? "ar" : "fr";
 }
 
-async function deliverOtp(phone: string, code: string, locale: "fr" | "ar") {
+export async function deliverOtp(phone: string, code: string, locale: "fr" | "ar") {
   if (!ENV.otpSmsUrl || !ENV.otpSmsApiKey) throw new Error("OTP_DELIVERY_NOT_CONFIGURED");
   const message = locale === "ar" ? `رمز ZenaPay الخاص بك هو ${code}. تنتهي صلاحيته خلال 5 دقائق.` : `Votre code ZenaPay est ${code}. Il expire dans 5 minutes.`;
   const response = await fetch(ENV.otpSmsUrl, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${ENV.otpSmsApiKey}` }, body: JSON.stringify({ to: phone, senderId: "ZENAPAY", message, templateName: `zenapay_otp_${locale}`, language: locale }) });

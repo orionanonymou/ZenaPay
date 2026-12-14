@@ -6,11 +6,11 @@
 - Parcours OTP pour les nouveaux numéros.
 - PIN serveur avec vérification de l’ancien PIN avant modification.
 - Biométrie locale pour le déverrouillage et les actions sensibles.
-- Module KYC avec niveaux `unverified`, `standard` et `advanced`.
+- Module KYC avec deux états stricts : `unverified` et `verified`.
 - Stockage privé des justificatifs avancés dans Supabase Storage.
 - URLs signées courtes générées côté serveur après contrôle admin.
 - Catalogue limité aux cartes Express 1 mois et Standard 3 mois.
-- Contraintes backend et SQL pour l’émission selon le niveau KYC.
+- Contraintes backend et SQL : un compte `unverified` ne peut ni créer ni recharger une carte.
 - Migration Supabase `preferred_locale` limitée à `fr` et `ar`.
 - Descriptions `description_fr` et `description_ar` dans `card_plans`.
 - Direction LTR/RTL et persistance de la langue.
@@ -95,7 +95,7 @@ La refonte UI/UX premium et motion design a commencé à partir du brief `pasted
 - le multilingue français/arabe, la direction LTR/RTL et la lisibilité des données sensibles ;
 - les badges KYC dynamiques, les cartes Express/Standard et les informations masquées/révélables.
 
-Le lot livré comprend `MotionPressable` et `StaggeredEntrance` dans `components/tchadpay-ui.tsx`, avec compression spring et retour haptique natif ; une lueur animée discrète utilise les couleurs existantes. Les boutons, cartes, filtres, lignes, tutoriels, écrans d’authentification, écrans KYC et actions admin qui utilisaient encore `Pressable` réutilisent désormais cette fondation. La barre mobile est flottante, arrondie et dispose d’un indicateur d’onglet actif animé. Les cartes virtuelles affichent également les éléments visuels de marque, puce, sans-contact et durée sans modifier les données métier.
+Le lot livré comprend `MotionPressable` et `StaggeredEntrance` dans `components/tchadpay-ui.tsx`, avec compression spring et retour haptique désactivé ; une lueur animée discrète utilise les couleurs existantes. Les boutons, cartes, filtres, lignes, tutoriels, écrans d’authentification, écrans KYC et actions admin qui utilisaient encore `Pressable` réutilisent désormais cette fondation. La barre mobile est flottante, arrondie et dispose d’un indicateur d’onglet actif animé. Les cartes virtuelles affichent également les éléments visuels de marque, puce, sans-contact et durée sans modifier les données métier.
 
 Le premier rendu de chaque écran reste visible immédiatement ; l’entrée progressive utilise seulement une légère translation et un fondu de faible amplitude pour rester fiable sur React Native Web et dans les captures automatisées. Le padding inférieur des onglets a été augmenté pour éviter que les derniers éléments passent sous la barre flottante.
 
