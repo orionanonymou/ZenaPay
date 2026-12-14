@@ -65,6 +65,16 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** Large centered brand treatment used by the authentication and identity screens. */
+export function AuthBrand() {
+  return (
+    <View style={{ alignItems: "center" }}>
+      <Image source={require("@/assets/zenapay/logo-mark.jpeg")} style={{ width: 112, height: 112, borderRadius: 32 }} />
+      <Text style={{ color: colors.navy, fontSize: 24, fontWeight: "900", letterSpacing: -0.4, marginTop: 10 }}>ZenaPay</Text>
+    </View>
+  );
+}
+
 export function AppHeader({ title, subtitle, back = false, right, onBack }: { title: string; subtitle?: string; back?: boolean; right?: ReactNode; onBack?: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();

@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, ScrollView, Text, TextInput, View } from "react-native";
 
-import { MotionPressable, BrandMark, StaggeredEntrance, colors, PrimaryButton } from "@/components/tchadpay-ui";
+import { MotionPressable, AuthBrand, StaggeredEntrance, colors, PrimaryButton } from "@/components/tchadpay-ui";
 import { ScreenContainer } from "@/components/screen-container";
 import { trpc } from "@/lib/trpc";
 import { useLanguage, useT } from "@/lib/app-preferences";
@@ -54,7 +54,7 @@ export default function PinResetScreen() {
 
   return <ScreenContainer containerClassName="bg-white"><ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingTop: 18, paddingBottom: 24 }} keyboardShouldPersistTaps="handled"><View style={{ flex: 1, maxWidth: 440, width: "100%", alignSelf: "center", direction: language === "ar" ? "rtl" : "ltr" }}>
     <View style={{ alignItems: "flex-end" }}><MotionPressable onPress={changeLanguage} style={{ minWidth: 92, minHeight: 38, paddingHorizontal: 13, borderRadius: 19, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface }}><Text style={{ color: colors.blue, fontSize: 12, fontWeight: "800" }}>{language === "fr" ? "العربية" : "Français"}</Text></MotionPressable></View>
-    <StaggeredEntrance distance={10} style={{ alignItems: "center", paddingTop: 28 }}><BrandMark /><Text style={{ color: colors.text, fontSize: 28, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 34 }}>{t("Code PIN oublié ?", "هل نسيت رمز PIN؟")}</Text><Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 9 }}>{stage === "request" ? t("Récupération sécurisée par WhatsApp", "استرداد آمن عبر واتساب") : t("Définissez un nouveau code PIN", "أنشئ رمز PIN جديداً")}</Text></StaggeredEntrance>
+    <StaggeredEntrance distance={10} style={{ alignItems: "center", paddingTop: 28 }}><AuthBrand /><Text style={{ color: colors.text, fontSize: 28, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 28 }}>{t("Code PIN oublié ?", "هل نسيت رمز PIN؟")}</Text><Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 9 }}>{stage === "request" ? t("Récupération sécurisée par WhatsApp", "استرداد آمن عبر واتساب") : t("Définissez un nouveau code PIN", "أنشئ رمز PIN جديداً")}</Text></StaggeredEntrance>
     <StaggeredEntrance distance={12} style={{ marginTop: 34 }}>
       <Text style={{ color: colors.muted, fontSize: 11, fontWeight: "900", letterSpacing: 1.1, textAlign: language === "ar" ? "right" : "left" }}>{t("NUMÉRO DE TÉLÉPHONE", "رقم الهاتف")}</Text>
       <View style={{ backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", marginTop: 9, borderWidth: 1, borderColor: validPhone ? colors.blue : colors.border }}><Text style={{ color: colors.text, fontSize: 17, fontWeight: "900", direction: "ltr" }}>+235</Text><View style={{ width: 1, height: 26, backgroundColor: colors.border, marginHorizontal: 12 }} /><TextInput value={phone} onChangeText={(value) => setPhone(value.replace(/\D/g, "").slice(0, 8))} editable={stage === "request"} keyboardType="phone-pad" placeholder={t("66 00 00 00", "66 00 00 00")} placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text, fontSize: 18, paddingVertical: 16, direction: "ltr", textAlign: "left" }} /></View>

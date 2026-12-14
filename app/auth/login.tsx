@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, Text, TextInput, View } from "react-native";
 
-import { MotionPressable, BrandMark, StaggeredEntrance, colors, PrimaryButton, SecondaryButton } from "@/components/tchadpay-ui";
+import { MotionPressable, AuthBrand, StaggeredEntrance, colors, PrimaryButton, SecondaryButton } from "@/components/tchadpay-ui";
 import { ScreenContainer } from "@/components/screen-container";
 import { trpc } from "@/lib/trpc";
 import { authenticateBiometric, getStoredPin, isBiometricEnabled } from "@/lib/security";
@@ -61,7 +61,7 @@ export default function LoginScreen() {
           </View>
 
           <StaggeredEntrance distance={10} style={{ alignItems: "center", paddingTop: 28 }}>
-            <BrandMark />
+            <AuthBrand />
             <Text style={{ color: colors.text, fontSize: 28, lineHeight: 34, fontWeight: "900", textAlign: "center", marginTop: 34 }}>{isPinStep ? t("Confirmez votre identité", "أكد هويتك") : t("Heureux de vous revoir", "سعيدون بعودتك")}</Text>
             <Text style={{ color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 9, maxWidth: 310 }}>{isPinStep ? t("Saisissez votre code PIN pour continuer.", "أدخل رمز PIN للمتابعة.") : t("Entrez votre numéro pour continuer.", "أدخل رقم هاتفك للمتابعة.")}</Text>
           </StaggeredEntrance>
