@@ -111,9 +111,16 @@ export const TUTORIALS: Tutorial[] = [
   },
 ];
 
-export const formatCfa = (value: number) => `${value.toLocaleString("fr-FR")} FCFA`;
+export type AppLanguage = "fr" | "ar";
 
-export const formatShortCfa = (value: number) => `${value.toLocaleString("fr-FR")} F`;
+export const formatNumber = (value: number, language: AppLanguage = "fr") =>
+  value.toLocaleString(language === "ar" ? "ar-TD" : "fr-FR");
+
+export const formatCfa = (value: number, language: AppLanguage = "fr") =>
+  language === "ar" ? `${formatNumber(value, language)} فرنك إفريقي` : `${formatNumber(value, language)} FCFA`;
+
+export const formatShortCfa = (value: number, language: AppLanguage = "fr") =>
+  language === "ar" ? `${formatNumber(value, language)} فرنك` : `${formatNumber(value, language)} F`;
 
 
 export type Pack = {

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { VirtualCard } from "@/lib/tchadpay-data";
 import { formatCfa } from "@/lib/tchadpay-data";
 import { colors } from "@/lib/tchadpay-theme";
-import { useT } from "@/lib/app-preferences";
+import { useLanguage, useT } from "@/lib/app-preferences";
 
 export { colors } from "@/lib/tchadpay-theme";
 
@@ -136,13 +136,14 @@ export function SecondaryButton({ children, onPress, icon }: PropsWithChildren<{
 
 export function BalanceCard({ balance, card, onPress }: { balance: number; card: VirtualCard; onPress?: () => void }) {
   const t = useT();
+  const { language } = useLanguage();
   const statusLabel = card.status === "active" ? t("Active", "نشطة") : t("Gelée", "مجمدة");
   return (
     <MotionPressable onPress={onPress} style={({ pressed }) => [styles.balanceCard, pressed && styles.cardPressed]}>
       <View style={styles.balanceTopRow}>
         <View>
           <Text style={styles.balanceLabel}>{t("Solde disponible", "الرصيد المتاح")}</Text>
-          <Text style={styles.balanceValue}>{formatCfa(balance)}</Text>
+          <Text style={styles.balanceValue}>{formatCfa(balance, language)}</Text>
         </View>
         <View style={styles.balanceChip}><Ionicons name="shield-checkmark" size={13} color={colors.orange} /><Text style={styles.balanceChipText}>{t("Sécurisé", "آمن")}</Text></View>
       </View>
@@ -166,7 +167,7 @@ export function CardPreview({ card, onPress, onReveal, sensitiveVisible = false 
       <View style={styles.previewChipRow}><View style={styles.previewChip}><View style={styles.chipLine} /><View style={styles.chipLine} /><View style={styles.chipLine} /></View><Ionicons name="wifi" size={25} color={colors.blue} style={{ transform: [{ rotate: "90deg" }] }} /></View>
       <Text style={styles.previewHolder}>{card.holder}</Text>
       <View style={styles.previewNumberRow}><Text style={styles.previewNumber}>{sensitiveVisible ? `0000-0000-0000-${card.last4}` : `••••-••••-••••-${card.last4}`}</Text><MotionPressable onPress={(event) => { event.stopPropagation(); onReveal?.(); }} scale={0.9} hitSlop={10} accessibilityLabel={t("Afficher les informations sensibles", "عرض المعلومات الحساسة")}><Ionicons name={sensitiveVisible ? "eye-off-outline" : "eye-outline"} size={27} color={colors.blue} /></MotionPressable></View>
-      <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>{t("EXPIRE LE", "ينتهي في")}</Text><Text style={styles.previewMeta}>{card.expiry}</Text></View><View><Text style={styles.previewLabel}>CVV</Text><Text style={styles.previewMeta}>{sensitiveVisible ? "328" : "XXX"}</Text></View><View style={styles.previewStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.green : colors.red }]} /><Text style={styles.previewMeta}>{card.status === "active" ? t("Active", "نشطة") : t("Gelée", "مجمدة")}</Text></View></View>
+      <View style={styles.previewBottom}><View><Text style={styles.previewLabel}>{t("EXPIRE LE", "ينتهي في")}</Text><Text style={styles.previewMeta}>{card.expiry}</Text></View><View><Text style={styles.previewLabel}>{t("CVV", "رمز الأمان")}</Text><Text style={styles.previewMeta}>{sensitiveVisible ? "328" : "XXX"}</Text></View><View style={styles.previewStatus}><View style={[styles.statusDot, { backgroundColor: card.status === "active" ? colors.green : colors.red }]} /><Text style={styles.previewMeta}>{card.status === "active" ? t("Active", "نشطة") : t("Gelée", "مجمدة")}</Text></View></View>
       {card.status === "frozen" ? <View style={styles.frozenOverlay}><Ionicons name="snow" size={18} color={colors.blue} /><Text style={styles.frozenText}>{t("Carte gelée", "بطاقة مجمدة")}</Text></View> : null}
     </MotionPressable>
   );
@@ -242,7 +243,7 @@ export const styles = StyleSheet.create({
   previewChip: { width: 42, height: 31, borderRadius: 7, backgroundColor: "#D7B471", borderWidth: 1, borderColor: "#B68F4A", justifyContent: "space-evenly", paddingVertical: 5 },
   chipLine: { height: 1, backgroundColor: "#B68F4A", width: "75%", alignSelf: "center" },
   previewNumberRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 15 },
-  previewNumber: { color: colors.blue, fontSize: 20, fontWeight: "800", letterSpacing: 1.2 },
+  previewNumber: { color: colors.blue, fontSize: 20, fontWeight: "800", letterSpacing: 1.2, writingDirection: "ltr", textAlign: "left", flexShrink: 1 },
   previewBottom: { flexDirection: "row", alignItems: "flex-end", gap: 25, marginTop: 16 },
   previewLabel: { color: "#7E8DAA", fontSize: 8, fontWeight: "800", letterSpacing: 0.8 },
   previewHolder: { color: colors.blue, fontSize: 16, fontWeight: "700", marginTop: 9, letterSpacing: 0.5 },
@@ -259,5 +260,5 @@ export const styles = StyleSheet.create({
   infoIcon: { width: 38, height: 38, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   infoBody: { flex: 1 },
   infoLabel: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  infoValue: { color: colors.muted, fontSize: 12, marginTop: 3 },
+  infoValue: { color: colors.muted, fontSize: 12, marginTop: 3, writingDirection: "ltr", textAlign: "left" },
 });

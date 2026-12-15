@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { copy, isKycVerified, kycTierLabel, normalizeLanguage, translate } from "../lib/app-preferences";
+import { formatCfa, formatNumber, formatShortCfa } from "../lib/tchadpay-data";
 import { mapCardPlanRow } from "../server/card-plans";
 
 describe("localisation FR/AR", () => {
@@ -29,6 +30,14 @@ describe("localisation FR/AR", () => {
     expect(copy.ar.cards).toBe("البطاقات");
     expect(copy.fr.profile).not.toBe(copy.ar.profile);
     expect(copy.fr.language).not.toBe(copy.ar.language);
+  });
+
+  it("localise les nombres et les libellés FCFA en arabe sans perdre le format français", () => {
+    expect(formatNumber(31500, "fr")).toContain("31");
+    expect(formatCfa(31500, "fr")).toContain("FCFA");
+    expect(formatCfa(31500, "ar")).toContain("فرنك إفريقي");
+    expect(formatShortCfa(25000, "ar")).toContain("فرنك");
+    expect(formatCfa(31500, "ar")).not.toContain("FCFA");
   });
 
   it("limite la migration SQL aux locales autorisées et exige les deux descriptions", () => {
