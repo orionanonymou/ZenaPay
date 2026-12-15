@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { authenticateBiometric, getStoredPin, isBiometricEnabled } from "@/lib/security";
 import { useLanguage, useProfile, useT } from "@/lib/app-preferences";
 import { setRefreshToken, setSessionToken } from "@/lib/_core/auth";
+import { formatIdentityGreeting, getIdentityGreeting, getPinLoginErrorMessage } from "@/lib/auth-presentation";
 
 const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"];
 const pinKeypadRows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["", "0", "⌫"]];
@@ -26,8 +27,7 @@ export default function LoginScreen() {
   const [registered, setRegistered] = useState<boolean | null>(null);
   const valid = /^[6-9]\d{7}$/.test(phone);
   const isPinStep = registered === true;
-  const localProfileMatchesPhone = phone.length === 8 && profile.phone.replace(/\D/g, "").endsWith(phone);
-  const greeting = localProfileMatchesPhone ? profile.fullName.split(" ")[0] : "";
+  const greeting = getIdentityGreeting({ fullName: profile.fullName, profilePhone: profile.phone, enteredPhone: phone });
 
   const lookup = trpc.auth.lookupPhone.useMutation({
     onSuccess: (result) => { setRegistered(result.registered); setPin(""); if (!result.registered) requestOtp.mutate({ phone: `+235${phone}`, locale: language }); },
@@ -39,7 +39,7 @@ export default function LoginScreen() {
   });
   const loginPin = trpc.auth.loginPin.useMutation({
     onSuccess: async (result) => { await setSessionToken(result.accessToken); await setRefreshToken(result.refreshToken); router.replace("/(tabs)"); },
-    onError: (error) => { setPin(""); Alert.alert(t("Connexion refusée", "تم رفض تسجيل الدخول"), error.message === "PIN_LOGIN_INVALID" ? t("Numéro ou PIN incorrect.", "الرقم أو رمز PIN غير صحيح.") : error.message); },
+    onError: (error) => { setPin(""); Alert.alert(t("Connexion refusée", "تم رفض تسجيل الدخول"), getPinLoginErrorMessage(error.message, language)); },
   });
 
   const continueFlow = () => { if (!valid || isPinStep) return; lookup.mutate({ phone: `+235${phone}` }); };
@@ -70,7 +70,7 @@ export default function LoginScreen() {
 
           <StaggeredEntrance distance={10} style={{ alignItems: "center", paddingTop: isPinStep ? 0 : 28 }}>
             <AuthBrand tagline={isPinStep} scale={identityScale} />
-            <Text style={{ color: colors.text, fontSize: isPinStep ? identitySize(36) : 28, lineHeight: isPinStep ? identitySize(44) : 36, fontWeight: "900", textAlign: "center", marginTop: isPinStep ? identitySize(35) : 30 }}>{isPinStep ? (greeting ? t(`Bonjour ${greeting}`, `مرحباً ${greeting}`) : t("Bonjour", "مرحباً")) : t("Heureux de vous revoir", "سعيدون بعودتك")}</Text>
+            <Text style={{ color: colors.text, fontSize: isPinStep ? identitySize(36) : 28, lineHeight: isPinStep ? identitySize(44) : 36, fontWeight: "900", textAlign: "center", marginTop: isPinStep ? identitySize(35) : 30 }}>{isPinStep ? formatIdentityGreeting(greeting, language) : t("Heureux de vous revoir", "سعيدون بعودتك")}</Text>
             <Text style={{ color: colors.muted, fontSize: isPinStep ? identitySize(24) : 15, lineHeight: isPinStep ? identitySize(30) : 23, textAlign: "center", marginTop: identitySize(9), maxWidth: isPinStep ? identitySize(560) : 340 }}>{isPinStep ? t("Veuillez saisir votre code PIN pour continuer.", "أدخل رمز PIN للمتابعة.") : t("Entrez votre numéro pour continuer.", "أدخل رقم هاتفك للمتابعة.")}</Text>
           </StaggeredEntrance>
 
