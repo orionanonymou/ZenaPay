@@ -66,11 +66,13 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
 }
 
 /** Large centered brand treatment used by the authentication and identity screens. */
-export function AuthBrand() {
+export function AuthBrand({ tagline = false, scale = 1 }: { tagline?: boolean; scale?: number } = {}) {
+  const size = (value: number) => Math.round(value * scale);
   return (
     <View style={{ alignItems: "center" }}>
-      <Image source={require("@/assets/zenapay/logo-mark.jpeg")} style={{ width: 112, height: 112, borderRadius: 32 }} />
-      <Text style={{ color: colors.navy, fontSize: 24, fontWeight: "900", letterSpacing: -0.4, marginTop: 10 }}>ZenaPay</Text>
+      <Image source={tagline ? require("@/assets/zenapay/logo-mark-reference.png") : require("@/assets/zenapay/logo-mark.jpeg")} style={{ width: tagline ? size(88) : 112, height: tagline ? size(84) : 112, borderRadius: tagline ? 0 : 32 }} />
+      <Text style={{ color: colors.navy, fontSize: tagline ? size(38) : 24, fontWeight: "900", letterSpacing: tagline ? -0.8 : -0.4, marginTop: tagline ? size(8) : 10 }}>ZenaPay</Text>
+      {tagline ? <Text style={{ color: colors.text, fontSize: size(11), marginTop: size(2) }}>Simple. Sécurisé. Sans frontières.</Text> : null}
     </View>
   );
 }
