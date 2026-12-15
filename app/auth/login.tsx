@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 
@@ -16,15 +16,18 @@ const pinKeypadRows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["", "
 
 export default function LoginScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ preview?: string; phone?: string }>();
+  const previewIdentity = params.preview === "identity";
+  const previewPhone = (params.phone ?? "66421890").replace(/\D/g, "").replace(/^235/, "").slice(0, 8);
   const { language, setLanguage } = useLanguage();
   const { profile } = useProfile();
   const t = useT();
   const { width: viewportWidth } = useWindowDimensions();
   const identityScale = Math.min(1, Math.max(0.62, viewportWidth / 608));
   const identitySize = (value: number) => Math.round(value * identityScale);
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(previewIdentity ? previewPhone : "");
   const [pin, setPin] = useState("");
-  const [registered, setRegistered] = useState<boolean | null>(null);
+  const [registered, setRegistered] = useState<boolean | null>(previewIdentity ? true : null);
   const valid = /^[6-9]\d{7}$/.test(phone);
   const isPinStep = registered === true;
   const greeting = getIdentityGreeting({ fullName: profile.fullName, profilePhone: profile.phone, enteredPhone: phone });
@@ -43,8 +46,9 @@ export default function LoginScreen() {
   });
 
   const continueFlow = () => { if (!valid || isPinStep) return; lookup.mutate({ phone: `+235${phone}` }); };
-  const submitPin = () => { if (pin.length === 6) loginPin.mutate({ phone: `+235${phone}`, pin }); };
+  const submitPin = () => { if (pin.length !== 6) return; if (previewIdentity) return Alert.alert(t("Aperçu de l’écran", "معاينة الشاشة"), t("Cet écran est présenté sans envoyer de demande d’authentification.", "يتم عرض هذه الشاشة دون إرسال طلب مصادقة.")); loginPin.mutate({ phone: `+235${phone}`, pin }); };
   const biometricLogin = async () => {
+    if (previewIdentity) return Alert.alert(t("Aperçu de l’écran", "معاينة الشاشة"), t("La biométrie sera utilisée lors d’une connexion réelle.", "سيتم استخدام البيانات الحيوية عند تسجيل الدخول الفعلي."));
     const enabled = await isBiometricEnabled();
     if (!enabled) return Alert.alert(t("Biométrie non configurée", "البيانات الحيوية غير مهيأة"), t("Activez la biométrie dans Sécurité après votre première connexion.", "فعّل البيانات الحيوية من قسم الأمان بعد أول تسجيل دخول."));
     const result = await authenticateBiometric();
