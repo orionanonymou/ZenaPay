@@ -187,3 +187,11 @@ Le point 6 est implémenté côté serveur et raccordé au client natif. Les con
 La migration `20261213150000_mobile_session_rotation.sql` a été appliquée au projet Supabase ZenaPay. La table, les deux fonctions SQL et le job `zenapay-user-session-purge` à `03:47 UTC` ont été vérifiés directement. Les tests de contrat couvrent les TTL, le hashage, la rotation à usage unique, la purge et l’absence de logs de tokens.
 
 La validation native complète reste explicitement ouverte : il faut encore exécuter sur Android et iOS un login OTP, un login PIN/biométrique, une expiration d’access token, une rotation réussie, une réutilisation refusée, une révocation globale et deux appareils simultanés sur un environnement de test contrôlé. Le provider de cartes réel et WhatsApp Business restent également hors périmètre livré.
+
+## Audit bilingue complémentaire — Cartes utilisateur et Utilisateurs admin — 15 décembre 2026
+
+Le parcours utilisateur de création, résumé, paiement et recharge de carte a été repris pour supprimer les libellés visibles restés uniquement en français. Les messages KYC, le catalogue, les résumés de frais et durée, les opérateurs, les états de paiement, les confirmations et les transactions utilisent maintenant le français ou l’arabe selon la locale active. Les dates de transaction respectent également la locale active, tandis que les noms des opérateurs, les produits Express/Standard, les identifiants et les montants restent des valeurs métier non traduites.
+
+L’écran admin Utilisateurs localise désormais les états Actif/Bloqué, les libellés de profil, les métadonnées, les sections KYC et les actions de pagination. Les résultats du scan statique ne relèvent plus de texte métier non localisé dans les écrans ciblés ; les libellés de bascule de langue affichent volontairement la langue opposée et les tableaux de données conservent leurs valeurs internes.
+
+Validations de cette passe : `npm run check`, `npm test -- --run` avec 62 tests réussis et `git diff --check`. Le script de build disponible dans ce dépôt est `npm run build` ; `npm run build:server` n’existe pas et n’est donc pas utilisé. La validation interactive FR→AR sur chaque route, le RTL natif Android/iOS, les safe areas/claviers et le parcours admin avec session authentifiée restent ouverts conformément au TODO technique.
