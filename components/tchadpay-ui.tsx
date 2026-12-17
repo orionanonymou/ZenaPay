@@ -56,6 +56,16 @@ export function GlowAccent({ color = colors.orange }: { color?: string }) {
   return <Animated.View pointerEvents="none" style={[styles.glowAccent, { backgroundColor: color }, animatedStyle]} />;
 }
 
+/** Selection feedback for premium choice cards; deliberately subtle on Web and native. */
+export function SelectionRing({ selected }: { selected: boolean }) {
+  const progress = useSharedValue(selected ? 1 : 0);
+  useEffect(() => {
+    progress.value = withTiming(selected ? 1 : 0, { duration: 220 });
+  }, [progress, selected]);
+  const fillStyle = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ scale: 0.72 + progress.value * 0.28 }] }));
+  return <View style={[styles.selectionRing, selected && styles.selectionRingActive]}><Animated.View style={[styles.selectionRingFill, fillStyle]} /></View>;
+}
+
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <View style={styles.brandRow}>
@@ -227,6 +237,9 @@ export const styles = StyleSheet.create({
   cardPatternOne: { position: "absolute", width: 145, height: 145, borderRadius: 100, borderWidth: 1, borderColor: "rgba(244,163,64,0.28)", right: -45, top: -50 },
   cardPatternTwo: { position: "absolute", width: 100, height: 100, borderRadius: 100, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", right: 10, top: -14 },
   glowAccent: { position: "absolute", width: 118, height: 118, borderRadius: 59, right: -18, bottom: -42 },
+  selectionRing: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  selectionRingActive: { borderColor: colors.blue, backgroundColor: colors.blueSoft },
+  selectionRingFill: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.blue },
   previewCard: { minHeight: 238, borderRadius: 24, padding: 20, backgroundColor: "#EEF0F2", borderWidth: 1, borderColor: "#D7DCE2", position: "relative", overflow: "hidden" },
   referenceCardArt: { ...StyleSheet.absoluteFill, opacity: 0.28 },
   referenceCardImage: { borderRadius: 24 },

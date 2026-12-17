@@ -3,7 +3,7 @@ import { usePathname, useRouter } from "expo-router";
 import { PropsWithChildren } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 
-import { BrandMark, colors, MotionPressable, StaggeredEntrance } from "@/components/tchadpay-ui";
+import { BrandMark, colors, GlowAccent, MotionPressable, StaggeredEntrance } from "@/components/tchadpay-ui";
 import { useT } from "@/lib/app-preferences";
 
 const navigation = [
@@ -28,39 +28,14 @@ export function AdminShell({ children }: PropsWithChildren) {
   const current = navigation.find((item) => item.href === pathname) ?? navigation[0];
   const go = (href: string) => router.replace(href as never);
 
-  return (
-    <View style={{ flex: 1, flexDirection: wide ? "row" : "column", backgroundColor: "#F4F7FB" }}>
-      {wide ? (
-        <View style={{ width: 256, backgroundColor: colors.navy, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 20 }}>
-          <View style={{ paddingHorizontal: 10, marginBottom: 30 }}>
-            <BrandMark />
-            <Text style={{ color: "#AAB8D6", fontSize: 11, fontWeight: "800", letterSpacing: 1.2, marginTop: 9 }}>{t("BACK-OFFICE", "الإدارة")}</Text>
-          </View>
-          <ScrollView showsVerticalScrollIndicator={false}>
-            <NavItems pathname={pathname} onNavigate={go} />
-          </ScrollView>
-          <View style={{ borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)", paddingTop: 15, marginTop: 15 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10 }}>
-              <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: colors.orange, alignItems: "center", justifyContent: "center" }}><Ionicons name="shield-checkmark" size={17} color={colors.navy} /></View>
-              <View><Text style={{ color: colors.white, fontSize: 12, fontWeight: "900" }}>{t("Accès administrateur", "دخول المسؤول")}</Text><Text style={{ color: "#AAB8D6", fontSize: 10, marginTop: 3 }}>{t("Session protégée", "جلسة محمية")}</Text></View>
-            </View>
-          </View>
-        </View>
-      ) : (
-        <View style={{ backgroundColor: colors.navy, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 12 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><BrandMark compact /><Text style={{ color: colors.white, fontSize: 14, fontWeight: "900" }}>{t("Back-office", "الإدارة")}</Text><Ionicons name="shield-checkmark" size={20} color={colors.orange} /></View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 13 }}><NavItems pathname={pathname} onNavigate={go} compact /></ScrollView>
-        </View>
-      )}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ minHeight: 70, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, paddingHorizontal: wide ? 32 : 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View><Text style={{ color: colors.text, fontSize: 20, fontWeight: "900" }}>{t(current.label, navArabic[current.label] ?? current.label)}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{t("Pilotage sécurisé de la plateforme ZenaPay", "إدارة آمنة لمنصة ZenaPay")}</Text></View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colors.green }} /><Text style={{ color: colors.muted, fontSize: 11, fontWeight: "800" }}>{t("Session admin active", "جلسة المسؤول نشطة")}</Text><View style={{ width: 36, height: 36, borderRadius: 13, backgroundColor: colors.blueSoft, alignItems: "center", justifyContent: "center" }}><Ionicons name="person" size={17} color={colors.blue} /></View></View>
-        </View>
-        <StaggeredEntrance style={{ flex: 1 }}>{children}</StaggeredEntrance>
-      </View>
-    </View>
-  );
+  return <View style={{ flex: 1, flexDirection: wide ? "row" : "column", backgroundColor: "#F4F7FB" }}>
+    {wide ? <View style={{ width: 256, backgroundColor: colors.navy, paddingHorizontal: 16, paddingTop: 28, paddingBottom: 20 }}>
+      <View style={{ paddingHorizontal: 10, marginBottom: 30 }}><BrandMark /><Text style={{ color: "#AAB8D6", fontSize: 11, fontWeight: "800", letterSpacing: 1.2, marginTop: 9 }}>{t("BACK-OFFICE", "الإدارة")}</Text></View>
+      <ScrollView showsVerticalScrollIndicator={false}><NavItems pathname={pathname} onNavigate={go} /></ScrollView>
+      <View style={{ borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)", paddingTop: 15, marginTop: 15 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10 }}><View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: colors.orange, alignItems: "center", justifyContent: "center" }}><Ionicons name="shield-checkmark" size={17} color={colors.navy} /></View><View><Text style={{ color: colors.white, fontSize: 12, fontWeight: "900" }}>{t("Accès administrateur", "دخول المسؤول")}</Text><Text style={{ color: "#AAB8D6", fontSize: 10, marginTop: 3 }}>{t("Session protégée", "جلسة محمية")}</Text></View></View></View>
+    </View> : <View style={{ backgroundColor: colors.navy, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 12 }}><View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}><BrandMark compact /><Text style={{ color: colors.white, fontSize: 14, fontWeight: "900" }}>{t("Back-office", "الإدارة")}</Text><Ionicons name="shield-checkmark" size={20} color={colors.orange} /></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 13 }}><NavItems pathname={pathname} onNavigate={go} compact /></ScrollView></View>}
+    <View style={{ flex: 1, minWidth: 0 }}><View style={{ minHeight: 76, backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border, paddingHorizontal: wide ? 32 : 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between", overflow: "hidden", position: "relative" }}><View style={{ zIndex: 2, minWidth: 0, flex: 1 }}><Text style={{ color: colors.text, fontSize: 20, fontWeight: "900" }} numberOfLines={1}>{t(current.label, navArabic[current.label] ?? current.label)}</Text><Text style={{ color: colors.muted, fontSize: 12, marginTop: 4 }} numberOfLines={1}>{t("Pilotage sécurisé de la plateforme ZenaPay", "إدارة آمنة لمنصة ZenaPay")}</Text></View><View style={{ zIndex: 2, flexDirection: "row", alignItems: "center", gap: 8, marginLeft: 14, backgroundColor: colors.greenSoft, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 7 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.green }} /><Text style={{ color: colors.green, fontSize: 10, fontWeight: "900" }}>{t("Session active", "جلسة نشطة")}</Text><View style={{ width: 30, height: 30, borderRadius: 11, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}><Ionicons name="person" size={15} color={colors.blue} /></View></View><GlowAccent color={colors.blue} /></View><StaggeredEntrance style={{ flex: 1 }}>{children}</StaggeredEntrance></View>
+  </View>;
 }
 
 const navArabic: Record<string, string> = { "Vue d’ensemble": "نظرة عامة", KYC: "التحقق", Utilisateurs: "المستخدمون", "Cartes virtuelles": "البطاقات الافتراضية", "Catalogue cartes": "كتالوج البطاقات", Transactions: "المعاملات", "Packs & offres": "الباقات والعروض", Support: "الدعم", Paramètres: "الإعدادات", "Journal d’activité": "سجل النشاط" };
