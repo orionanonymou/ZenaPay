@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSpring, withTiming } from "react-native-reanimated";
 import { PropsWithChildren, ReactNode, useEffect } from "react";
-import { Image, ImageBackground, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle, type PressableProps } from "react-native";
+import { Image, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle, type PressableProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { VirtualCard } from "@/lib/tchadpay-data";
@@ -162,7 +162,7 @@ export function CardPreview({ card, onPress, onReveal, sensitiveVisible = false 
   const t = useT();
   return (
     <MotionPressable onPress={onPress} style={({ pressed }) => [styles.previewCard, card.status === "frozen" && styles.previewFrozen, pressed && styles.cardPressed]}>
-      <ImageBackground source={card.type === "Express" ? require("@/assets/zenapay/card-express.jpeg") : require("@/assets/zenapay/card-standard.jpeg")} resizeMode="cover" style={styles.referenceCardArt} imageStyle={styles.referenceCardImage}><View style={styles.referenceCardWash} /></ImageBackground>
+      <Image source={card.type === "Express" ? require("@/assets/zenapay/card-express.jpeg") : require("@/assets/zenapay/card-standard.jpeg")} resizeMode="cover" style={[styles.referenceCardArt, styles.referenceCardImage]} /><View style={styles.referenceCardWash} />
       <View style={styles.previewHeader}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><Image source={require("@/assets/zenapay/logo-mark.jpeg")} style={styles.cardLogo} /><View><Text style={styles.previewBank}>ZenaPay</Text><Text style={styles.previewTagline}>{t("SIMPLE. SÉCURISÉ. SANS FRONTIÈRES.", "بسيط. آمن. بلا حدود.")}</Text></View></View><View style={styles.previewNetwork}><Text style={styles.previewVisa}>VISA</Text><Text style={styles.previewDuration}>{card.type === "Express" ? t("1 MOIS", "شهر واحد") : t("3 MOIS", "3 أشهر")}</Text></View></View>
       <View style={styles.previewChipRow}><View style={styles.previewChip}><View style={styles.chipLine} /><View style={styles.chipLine} /><View style={styles.chipLine} /></View><Ionicons name="wifi" size={25} color={colors.blue} style={{ transform: [{ rotate: "90deg" }] }} /></View>
       <Text style={styles.previewHolder}>{card.holder}</Text>
