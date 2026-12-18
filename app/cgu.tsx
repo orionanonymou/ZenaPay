@@ -1,0 +1,2 @@
+import { PublicPlaceholder } from "@/components/public/public-placeholder";
+export default function TermsRoute() { return <PublicPlaceholder title="Conditions générales d’utilisation" arabicTitle="شروط الاستخدام" description="Les conditions générales de ZenaPay seront publiées ici avant l’ouverture publique du service." arabicDescription="سيتم نشر شروط استخدام ZenaPay هنا قبل فتح الخدمة للجمهور." />; }

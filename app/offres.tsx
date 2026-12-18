@@ -1,0 +1,2 @@
+import { PublicPlaceholder } from "@/components/public/public-placeholder";
+export default function OffersRoute() { return <PublicPlaceholder title="Les offres arrivent bientôt" arabicTitle="العروض ستتوفر قريباً" description="Le comparatif Express et Standard sera présenté ici avec ses frais et plafonds indicatifs." arabicDescription="سيتم عرض مقارنة إكسبريس وستاندرد هنا مع الرسوم والحدود الإرشادية." />; }

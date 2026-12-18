@@ -23,7 +23,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: colors.tint,
         headerShown: false,
         tabBarButton: HapticTab,
-        tabBarStyle: {
+        tabBarStyle: Platform.OS === "web" ? { display: "none" } : {
           position: "absolute",
           left: 14,
           right: 14,
@@ -43,9 +43,9 @@ export default function TabLayout() {
         },
         tabBarLabelStyle: { fontSize: 10, fontWeight: "700" },
         tabBarItemStyle: { borderRadius: 18 },
-      }}
+        }}
     >
-      <Tabs.Screen name="index" options={{ title: labels.home, tabBarIcon: ({ color, focused }) => <TabIcon name="house.fill" color={color} focused={focused} tint={colors.tint} /> }} />
+      <Tabs.Screen name="index" options={{ href: Platform.OS === "web" ? "/app" : undefined, title: labels.home, tabBarIcon: ({ color, focused }) => <TabIcon name="house.fill" color={color} focused={focused} tint={colors.tint} /> }} />
       <Tabs.Screen name="cards" options={{ title: labels.cards, tabBarIcon: ({ color, focused }) => <TabIcon name="creditcard.fill" color={color} focused={focused} tint={colors.tint} /> }} />
       <Tabs.Screen name="tutorials" options={{ title: labels.tutorials, tabBarIcon: ({ color, focused }) => <TabIcon name="book.fill" color={color} focused={focused} tint={colors.tint} /> }} />
       <Tabs.Screen name="history" options={{ title: labels.history, tabBarIcon: ({ color, focused }) => <TabIcon name="chart.bar.fill" color={color} focused={focused} tint={colors.tint} /> }} />

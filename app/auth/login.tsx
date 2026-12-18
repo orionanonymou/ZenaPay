@@ -11,6 +11,7 @@ import { localizeBackendError, ltrStyle, useLanguage, useProfile, useT } from "@
 import { setRefreshToken, setSessionToken } from "@/lib/_core/auth";
 import { formatIdentityGreeting, getIdentityGreeting, getPinLoginErrorMessage } from "@/lib/auth-presentation";
 
+import { appHomeRoute } from "@/lib/route-paths";
 const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"];
 const pinKeypadRows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["", "0", "⌫"]];
 
@@ -41,7 +42,7 @@ export default function LoginScreen() {
     onError: (error) => Alert.alert(t("Code indisponible", "الرمز غير متاح"), localizeBackendError(error, language, t("Impossible d’envoyer le code pour le moment.", "تعذر إرسال الرمز حالياً."))),
   });
   const loginPin = trpc.auth.loginPin.useMutation({
-    onSuccess: async (result) => { await setSessionToken(result.accessToken); await setRefreshToken(result.refreshToken); router.replace("/(tabs)"); },
+    onSuccess: async (result) => { await setSessionToken(result.accessToken); await setRefreshToken(result.refreshToken); router.replace(appHomeRoute as never); },
     onError: (error) => { setPin(""); Alert.alert(t("Connexion refusée", "تم رفض تسجيل الدخول"), getPinLoginErrorMessage(error.message, language)); },
   });
 

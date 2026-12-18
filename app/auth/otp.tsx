@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { localizeBackendError, ltrStyle, useLanguage, useT } from "@/lib/app-preferences";
 import { setRefreshToken, setSessionToken } from "@/lib/_core/auth";
 
+import { appHomeRoute } from "@/lib/route-paths";
 export default function OtpScreen() {
   const router = useRouter();
   const t = useT();

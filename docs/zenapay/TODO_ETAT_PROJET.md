@@ -116,3 +116,25 @@ Le prochain chantier porte sur la version Web vitrine publique de ZenaPay. Il de
 5. Ajouter les pages institutionnelles, FAQ, contact et pages légales.
 6. Effectuer l’audit responsive, RTL/LTR, accessibilité, SEO et sécurité de la vitrine.
 7. Revenir ensuite au module admin avec une proposition séparée avant toute modification de son chemin privé, de son authentification ou de ses politiques Supabase.
+
+## État du Lot A — Socle public et séparation — 18 décembre 2026
+
+Le socle public est implémenté sans migration SQL, sans modification Supabase et sans modification du module admin.
+
+- Sur Web, `/` rend la vitrine publique et `/app` rend l’espace applicatif utilisateur existant.
+- Sur mobile natif, l’accueil applicatif `/(tabs)` reste inchangé dans son rôle ; les redirections post-authentification sont centralisées pour choisir `/app` sur Web et `/(tabs)` sur natif.
+- Le shell public propose Logo, Accueil, Offres, Services, À propos, Contact, sélecteur FR/AR, connexion, FAQ et pages légales, sans lien admin.
+- Le hero public ne présente que les cartes virtuelles Express et Standard ainsi que les recharges Mobile Money `+235`. Aucune fonctionnalité de retrait Mobile Money n’est affichée.
+- Les routes publiques secondaires existent comme écrans de transition localisés afin d’éviter les liens morts pendant les lots commerciaux et institutionnels suivants.
+- La barre d’onglets de l’application est masquée sur la vitrine Web et reste disponible pour l’application native.
+- Les captures Web stabilisées à 1280×800 et 375×812 confirment le rendu de `/`, `/offres` et `/app`, sans barre d’onglets sur la vitrine et sans débordement horizontal visible sur ces vues.
+- `dir` et `lang` sont synchronisés avec la langue active (`ltr`/`fr` ou `rtl`/`ar`) par le layout racine ; les nombres, montants et références techniques conservent un rendu LTR.
+- La définition du chemin admin privé par variable d’environnement et la révision de la protection serveur restent reportées au lot admin, conformément à la gouvernance demandée.
+
+### Validation technique du Lot A
+
+- `pnpm check` : réussi.
+- `git diff --check` : réussi.
+- `pnpm test -- --run` : 11 fichiers et 65 tests réussis.
+- `pnpm build` : réussi (`dist/index.js` généré).
+- La vérification DOM du preview confirme `dir="rtl"`/`lang="ar"` en arabe puis `dir="ltr"`/`lang="fr"` après basculement ; la largeur de défilement reste égale à la largeur viewport sur la capture desktop.

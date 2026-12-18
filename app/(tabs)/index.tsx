@@ -1,13 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { ScrollView, Text, View } from "react-native";
+import { Platform, ScrollView, Text, View } from "react-native";
 
 import { ActionTile, AppHeader, BalanceCard, colors, IconButton, MotionPressable, SectionTitle, StaggeredEntrance, styles } from "@/components/tchadpay-ui";
 import { DEMO_CARD, DEMO_TRANSACTIONS, DEMO_USER, formatShortCfa } from "@/lib/tchadpay-data";
 import { ScreenContainer } from "@/components/screen-container";
 import { ltrStyle, useLanguage, useT } from "@/lib/app-preferences";
+import { PublicHome } from "@/components/public/public-home";
 
 export default function HomeScreen() {
+  if (Platform.OS === "web") return <PublicHome />;
+  return <MobileHomeScreen />;
+}
+
+export function MobileHomeScreen() {
   const router = useRouter();
   const t = useT();
   const { language } = useLanguage();

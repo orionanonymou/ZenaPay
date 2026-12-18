@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { localizeBackendError, useLanguage, useT } from "@/lib/app-preferences";
 import { setRefreshToken, setSessionToken } from "@/lib/_core/auth";
 
+import { appHomeRoute } from "@/lib/route-paths";
 function PinBoxes({ value, onChange, inputRef, label }: { value: string; onChange: (value: string) => void; inputRef: React.RefObject<any>; label: string }) {
   return <View style={{ marginTop: 16 }}><Text style={{ color: colors.muted, fontSize: 12, fontWeight: "800", textAlign: "center" }}>{label}</Text><MotionPressable onPress={() => inputRef.current?.focus()} style={{ flexDirection: "row", justifyContent: "center", gap: 6, marginTop: 10, direction: "ltr" }}><TextInput ref={inputRef} value={value} onChangeText={(next) => onChange(next.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" maxLength={6} secureTextEntry accessibilityLabel={label} style={{ position: "absolute", opacity: 0, width: 280, height: 62, zIndex: 2 }} />{[0, 1, 2, 3, 4, 5].map((index) => <View key={index} style={{ width: 39, height: 54, borderRadius: 12, borderWidth: 1.5, borderColor: index < value.length ? colors.orange : colors.border, backgroundColor: index < value.length ? colors.orangeSoft : colors.surface, alignItems: "center", justifyContent: "center" }}><Text style={{ color: index < value.length ? colors.orange : colors.border, fontSize: 22, fontWeight: "900" }}>{index < value.length ? "•" : ""}</Text></View>)}</MotionPressable></View>;
 }
@@ -43,7 +44,7 @@ export default function PinResetScreen() {
     onError: (error) => Alert.alert(t("Envoi impossible", "تعذر الإرسال"), error.message === "PIN_RESET_COOLDOWN" ? t("Veuillez patienter avant de demander un nouveau code.", "يرجى الانتظار قبل طلب رمز جديد.") : localizeBackendError(error, language, t("Réessayez plus tard.", "حاول مرة أخرى لاحقاً."))),
   });
   const confirm = trpc.auth.confirmPinReset.useMutation({
-    onSuccess: async (result) => { await setSessionToken(result.accessToken); await setRefreshToken(result.refreshToken); router.replace("/(tabs)"); },
+    onSuccess: async (result) => { await setSessionToken(result.accessToken); await setRefreshToken(result.refreshToken); router.replace(appHomeRoute as never); },
     onError: (error) => { setCode(""); Alert.alert(t("Réinitialisation refusée", "تم رفض إعادة التعيين"), error.message === "PIN_RESET_EXPIRED" ? t("Le code a expiré. Demandez-en un nouveau.", "انتهت صلاحية الرمز. اطلب رمزاً جديداً.") : error.message === "PIN_RESET_LOCKED" ? t("Trop de tentatives. Demandez un nouveau code.", "محاولات كثيرة. اطلب رمزاً جديداً.") : error.message === "PIN_CONFIRMATION_MISMATCH" ? t("Les deux codes PIN ne correspondent pas.", "رمزا PIN غير متطابقين.") : t("Vérifiez le code reçu et réessayez.", "تحقق من الرمز المستلم وحاول مجدداً.")); },
   });
 

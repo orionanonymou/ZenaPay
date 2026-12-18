@@ -1,0 +1,2 @@
+import { PublicPlaceholder } from "@/components/public/public-placeholder";
+export default function ServicesRoute() { return <PublicPlaceholder title="Les services ZenaPay" arabicTitle="خدمات ZenaPay" description="Cartes virtuelles, recharges Mobile Money +235 et sécurité seront détaillées dans ce parcours." arabicDescription="سيتم تفصيل البطاقات الافتراضية والشحن عبر الهاتف +235 والأمان هنا." />; }
