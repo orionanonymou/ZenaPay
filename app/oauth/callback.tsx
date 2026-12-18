@@ -6,9 +6,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useLanguage, useT } from "@/lib/app-preferences";
 
 export default function OAuthCallback() {
   const router = useRouter();
+  const t = useT();
+  const { language } = useLanguage();
   const params = useLocalSearchParams<{
     code?: string;
     state?: string;
@@ -91,7 +94,7 @@ export default function OAuthCallback() {
         if (error) {
           console.error("[OAuth] Error parameter found");
           setStatus("error");
-          setErrorMessage(error || "OAuth error occurred");
+          setErrorMessage(language === "ar" ? "تعذر إكمال المصادقة." : "Impossible de terminer l’authentification.");
           return;
         }
 
@@ -198,7 +201,7 @@ export default function OAuthCallback() {
         console.error("[OAuth] Callback error");
         setStatus("error");
         setErrorMessage(
-          error instanceof Error ? error.message : "Failed to complete authentication",
+          error instanceof Error ? error.message : t("Impossible de terminer l’authentification.", "تعذر إكمال المصادقة."),
         );
       }
     };

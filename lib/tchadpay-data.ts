@@ -114,7 +114,9 @@ export const TUTORIALS: Tutorial[] = [
 export type AppLanguage = "fr" | "ar";
 
 export const formatNumber = (value: number, language: AppLanguage = "fr") =>
-  value.toLocaleString(language === "ar" ? "ar-TD" : "fr-FR");
+  // Les chiffres des montants restent latins et LTR en arabe pour éviter l’inversion
+  // visuelle dans les cartes, reçus et listes d’opérations.
+  value.toLocaleString("fr-FR");
 
 export const formatCfa = (value: number, language: AppLanguage = "fr") =>
   language === "ar" ? `${formatNumber(value, language)} فرنك إفريقي` : `${formatNumber(value, language)} FCFA`;

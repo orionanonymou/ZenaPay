@@ -1,17 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { copy, isKycVerified, kycTierLabel, normalizeLanguage, translate } from "../lib/app-preferences";
+import { copy, formatLocalizedDate, isKycVerified, kycTierLabel, localizeBackendError, normalizeLanguage, translate } from "../lib/app-preferences";
 import { formatCfa, formatNumber, formatShortCfa } from "../lib/tchadpay-data";
 import { mapCardPlanRow } from "../server/card-plans";
 
 describe("localisation FR/AR", () => {
   it("limite les badges KYC à unverified et verified dans les deux langues", () => {
-    expect(kycTierLabel("unverified", "fr")).toBe("unverified");
-    expect(kycTierLabel("unverified", "ar")).toBe("غير موثق");
-    expect(kycTierLabel("verified", "fr")).toBe("Verified");
-    expect(kycTierLabel("verified", "ar")).toBe("موثق");
-    expect(kycTierLabel(undefined, "fr")).toBe("unverified");
+    expect(kycTierLabel("unverified", "fr")).toBe("Non vérifié");
+    expect(kycTierLabel("unverified", "ar")).toBe("غير متحقق منه");
+    expect(kycTierLabel("verified", "fr")).toBe("Vérifié");
+    expect(kycTierLabel("verified", "ar")).toBe("تم التحقق");
+    expect(kycTierLabel(undefined, "fr")).toBe("Non vérifié");
     expect(isKycVerified("verified")).toBe(true);
     expect(isKycVerified("unverified")).toBe(false);
   });
@@ -38,6 +38,19 @@ describe("localisation FR/AR", () => {
     expect(formatCfa(31500, "ar")).toContain("فرنك إفريقي");
     expect(formatShortCfa(25000, "ar")).toContain("فرنك");
     expect(formatCfa(31500, "ar")).not.toContain("FCFA");
+  });
+
+  it("formate les dates selon la langue sans imposer fr-FR à l’arabe", () => {
+    const value = "2026-12-17T11:26:12.000Z";
+    expect(formatLocalizedDate(value, "fr")).toMatch(/2026|17/);
+    expect(formatLocalizedDate(value, "ar")).toMatch(/[٠-٩]|2026|١٧/);
+  });
+
+  it("remplace les codes d’erreur backend par un texte bilingue sûr", () => {
+    const error = new Error("KYC_REQUIRED");
+    expect(localizeBackendError(error, "fr", "Erreur")).toBe("Validez votre KYC avant de continuer.");
+    expect(localizeBackendError(error, "ar", "Erreur")).toBe("تحقق من هويتك قبل المتابعة.");
+    expect(localizeBackendError(new Error("UNKNOWN"), "fr", "Réessayez")).toBe("Réessayez");
   });
 
   it("limite la migration SQL aux locales autorisées et exige les deux descriptions", () => {

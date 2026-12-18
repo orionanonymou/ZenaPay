@@ -4,7 +4,7 @@ import { PropsWithChildren } from "react";
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 
 import { BrandMark, colors, GlowAccent, MotionPressable, StaggeredEntrance } from "@/components/tchadpay-ui";
-import { useT } from "@/lib/app-preferences";
+import { useLanguage, useT } from "@/lib/app-preferences";
 
 const navigation = [
   { label: "Vue d’ensemble", icon: "grid-outline" as const, href: "/admin", enabled: true },
@@ -42,7 +42,8 @@ const navArabic: Record<string, string> = { "Vue d’ensemble": "نظرة عام
 
 function NavItems({ pathname, onNavigate, compact = false }: { pathname: string; onNavigate: (href: string) => void; compact?: boolean }) {
   const t = useT();
-  return <>{navigation.map((item) => { const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href)); return <MotionPressable key={item.href} disabled={!item.enabled} onPress={() => onNavigate(item.href)} style={({ pressed }) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 11, borderRadius: 12, paddingHorizontal: compact ? 12 : 11, paddingVertical: compact ? 9 : 12, marginBottom: compact ? 0 : 5, backgroundColor: active ? "rgba(255,255,255,0.14)" : "transparent", opacity: item.enabled ? 1 : 0.43 }, pressed && { opacity: 0.72 }]}>{active && <View pointerEvents="none" style={{ position: "absolute", left: 0, top: compact ? 8 : 10, width: 3, height: compact ? 20 : 24, borderRadius: 2, backgroundColor: colors.orange }} />}<Ionicons name={item.icon} size={18} color={active ? colors.orange : "#D5DDF1"} /><Text style={{ color: active ? colors.white : "#D5DDF1", fontSize: 12, fontWeight: active ? "900" : "700", whiteSpace: "nowrap" } as any}>{t(item.label, navArabic[item.label] ?? item.label)}</Text>{!item.enabled && <Ionicons name="lock-closed-outline" size={12} color="#AAB8D6" />}{item.label === "KYC" && <View style={{ marginLeft: "auto", minWidth: 19, height: 19, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.orange, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.navy, fontSize: 10, fontWeight: "900" }}>!</Text></View>}</MotionPressable>; })}</>;
+  const { language } = useLanguage();
+  return <>{navigation.map((item) => { const active = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href)); return <MotionPressable key={item.href} disabled={!item.enabled} onPress={() => onNavigate(item.href)} style={({ pressed }) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 11, borderRadius: 12, paddingHorizontal: compact ? 12 : 11, paddingVertical: compact ? 9 : 12, marginBottom: compact ? 0 : 5, backgroundColor: active ? "rgba(255,255,255,0.14)" : "transparent", opacity: item.enabled ? 1 : 0.43 }, pressed && { opacity: 0.72 }]}>{active && <View pointerEvents="none" style={{ position: "absolute", [language === "ar" ? "right" : "left"]: 0, top: compact ? 8 : 10, width: 3, height: compact ? 20 : 24, borderRadius: 2, backgroundColor: colors.orange }} />}<Ionicons name={item.icon} size={18} color={active ? colors.orange : "#D5DDF1"} /><Text style={{ color: active ? colors.white : "#D5DDF1", fontSize: 12, fontWeight: active ? "900" : "700", flexShrink: 1 }}>{t(item.label, navArabic[item.label] ?? item.label)}</Text>{!item.enabled && <Ionicons name="lock-closed-outline" size={12} color="#AAB8D6" />}{item.label === "KYC" && <View style={{ marginLeft: "auto", minWidth: 19, height: 19, paddingHorizontal: 5, borderRadius: 10, backgroundColor: colors.orange, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.navy, fontSize: 10, fontWeight: "900" }}>!</Text></View>}</MotionPressable>; })}</>;
 }
 
 export function AdminLoading() {

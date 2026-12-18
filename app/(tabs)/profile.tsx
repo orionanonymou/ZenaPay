@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-na
 import { Alert, ScrollView, Text, View } from "react-native";
 
 import { MotionPressable, AppHeader, colors, GlowAccent, InfoRow, Pill, PrimaryButton, SectionTitle, StaggeredEntrance, styles } from "@/components/tchadpay-ui";
-import { copy, isKycVerified, kycTierLabel, useLanguage, useProfile, useT } from "@/lib/app-preferences";
+import { copy, isKycVerified, kycTierLabel, ltrStyle, localizeBackendError, useLanguage, useProfile, useT } from "@/lib/app-preferences";
 import { ScreenContainer } from "@/components/screen-container";
 import { useKyc } from "@/lib/kyc-state";
 import { trpc } from "@/lib/trpc";
@@ -25,7 +25,7 @@ export default function ProfileScreen() {
       await clearUserInfo();
       router.replace("/auth/login");
     },
-    onError: (error) => Alert.alert(t("Déconnexion impossible", "تعذر تسجيل الخروج"), error.message),
+    onError: (error) => Alert.alert(t("Déconnexion impossible", "تعذر تسجيل الخروج"), localizeBackendError(error, language, t("Impossible de se déconnecter pour le moment.", "تعذر تسجيل الخروج حالياً."))),
   });
   const handleLogout = () => { if (!logout.isPending) logout.mutate(); };
   const verified = isKycVerified(submission?.kycTier);
@@ -33,7 +33,7 @@ export default function ProfileScreen() {
   return <ScreenContainer containerClassName="bg-[#F6F8FC]"><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}><AppHeader title={labels.profileTitle} subtitle={labels.profileSubtitle} /><View style={{ paddingHorizontal: 20 }}>
     <StaggeredEntrance distance={8}>
       <View style={{ backgroundColor: colors.navy, borderRadius: 22, padding: 19, flexDirection: "row", alignItems: "center", overflow: "hidden", position: "relative" }}>
-        <View style={{ zIndex: 2, flexDirection: "row", alignItems: "center", flex: 1 }}><View style={{ width: 55, height: 55, borderRadius: 20, backgroundColor: colors.orange, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.navy, fontSize: 22, fontWeight: "900" }}>AM</Text></View><View style={{ marginLeft: 14, flex: 1, minWidth: 0 }}><Text style={{ color: colors.white, fontSize: 18, fontWeight: "900", writingDirection: "ltr", flexShrink: 1 }} numberOfLines={1}>{profile.fullName}</Text><Text style={{ color: "#BFC9E4", fontSize: 12, marginTop: 4, writingDirection: "ltr" }}>{profile.phone}</Text><Pill tone={verified ? "green" : "red"}>{verified ? "✓ " : "! "}{kycTierLabel(submission?.kycTier, language)}</Pill></View></View>
+        <View style={{ zIndex: 2, flexDirection: "row", alignItems: "center", flex: 1 }}><View style={{ width: 55, height: 55, borderRadius: 20, backgroundColor: colors.orange, alignItems: "center", justifyContent: "center" }}><Text style={{ color: colors.navy, fontSize: 22, fontWeight: "900" }}>{profile.fullName.trim().split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</Text></View><View style={{ marginLeft: 14, flex: 1, minWidth: 0 }}><Text style={{ color: colors.white, fontSize: 18, fontWeight: "900", flexShrink: 1 }} numberOfLines={1}>{profile.fullName}</Text><Text style={[{ color: "#BFC9E4", fontSize: 12, marginTop: 4 }, ltrStyle]} numberOfLines={1}>{profile.phone}</Text><Pill tone={verified ? "green" : "red"}>{verified ? "✓ " : "! "}{kycTierLabel(submission?.kycTier, language)}</Pill></View></View>
         <MotionPressable onPress={() => router.push("/profile-edit")} style={{ zIndex: 2, width: 34, height: 34, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" }}><Ionicons name="pencil" size={16} color={colors.white} /></MotionPressable>
         <View pointerEvents="none" style={{ position: "absolute", width: 150, height: 150, borderRadius: 100, borderWidth: 1, borderColor: "rgba(244,163,64,0.22)", right: -42, top: -66 }} /><View pointerEvents="none" style={{ position: "absolute", width: 106, height: 106, borderRadius: 100, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", right: 12, top: -21 }} /><GlowAccent color={colors.orange} />
       </View>

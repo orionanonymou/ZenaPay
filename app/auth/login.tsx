@@ -7,7 +7,7 @@ import { MotionPressable, AuthBrand, StaggeredEntrance, colors, PrimaryButton, S
 import { ScreenContainer } from "@/components/screen-container";
 import { trpc } from "@/lib/trpc";
 import { authenticateBiometric, getStoredPin, isBiometricEnabled } from "@/lib/security";
-import { useLanguage, useProfile, useT } from "@/lib/app-preferences";
+import { localizeBackendError, ltrStyle, useLanguage, useProfile, useT } from "@/lib/app-preferences";
 import { setRefreshToken, setSessionToken } from "@/lib/_core/auth";
 import { formatIdentityGreeting, getIdentityGreeting, getPinLoginErrorMessage } from "@/lib/auth-presentation";
 
@@ -34,11 +34,11 @@ export default function LoginScreen() {
 
   const lookup = trpc.auth.lookupPhone.useMutation({
     onSuccess: (result) => { setRegistered(result.registered); setPin(""); if (!result.registered) requestOtp.mutate({ phone: `+235${phone}`, locale: language }); },
-    onError: (error) => Alert.alert(t("Numéro invalide", "رقم غير صالح"), error.message === "PHONE_CHAD_INVALID" ? t("Saisissez un numéro tchadien valide.", "أدخل رقم هاتف تشادياً صالحاً.") : t("Impossible de vérifier ce numéro.", "تعذر التحقق من هذا الرقم.")),
+    onError: (error) => Alert.alert(t("Numéro invalide", "رقم غير صالح"), localizeBackendError(error, language, t("Impossible de vérifier ce numéro.", "تعذر التحقق من هذا الرقم."))),
   });
   const requestOtp = trpc.otp.request.useMutation({
     onSuccess: (result) => router.push({ pathname: "/auth/otp", params: { phone: result.maskedPhone, normalizedPhone: `+235${phone}` } }),
-    onError: (error) => Alert.alert(t("Code indisponible", "الرمز غير متاح"), error.message),
+    onError: (error) => Alert.alert(t("Code indisponible", "الرمز غير متاح"), localizeBackendError(error, language, t("Impossible d’envoyer le code pour le moment.", "تعذر إرسال الرمز حالياً."))),
   });
   const loginPin = trpc.auth.loginPin.useMutation({
     onSuccess: async (result) => { await setSessionToken(result.accessToken); await setRefreshToken(result.refreshToken); router.replace("/(tabs)"); },
@@ -81,9 +81,9 @@ export default function LoginScreen() {
           <StaggeredEntrance key={isPinStep ? "pin" : "phone"} distance={12} style={{ marginTop: isPinStep ? identitySize(38) : 34 }}>
             {!isPinStep && <><Text style={{ color: colors.muted, fontSize: 11, fontWeight: "900", letterSpacing: 1.1, textAlign: language === "ar" ? "right" : "left" }}>{t("NUMÉRO DE TÉLÉPHONE", "رقم الهاتف")}</Text>
             <View style={{ backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", marginTop: 9, borderWidth: 1, borderColor: valid ? colors.blue : colors.border }}>
-              <Text style={{ color: colors.text, fontSize: 17, fontWeight: "900", direction: "ltr" }}>+235</Text>
+              <Text style={[{ color: colors.text, fontSize: 17, fontWeight: "900" }, ltrStyle]}>+235</Text>
               <View style={{ width: 1, height: 26, backgroundColor: colors.border, marginHorizontal: 12 }} />
-              <TextInput value={phone} editable={!isPinStep} onChangeText={(value) => { setPhone(value.replace(/\D/g, "").slice(0, 8)); setRegistered(null); }} keyboardType="phone-pad" placeholder={t("66 00 00 00", "66 00 00 00")} placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text, fontSize: 18, paddingVertical: 16, direction: "ltr", textAlign: "left" }} />
+              <TextInput value={phone} editable={!isPinStep} onChangeText={(value) => { setPhone(value.replace(/\D/g, "").slice(0, 8)); setRegistered(null); }} keyboardType="phone-pad" placeholder={t("66 00 00 00", "66 00 00 00")} placeholderTextColor={colors.muted} style={[{ flex: 1, color: colors.text, fontSize: 18, paddingVertical: 16 }, ltrStyle]} />
             </View></>}
 
             {isPinStep ? <>

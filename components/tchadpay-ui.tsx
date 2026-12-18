@@ -77,24 +77,26 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
 
 /** Large centered brand treatment used by the authentication and identity screens. */
 export function AuthBrand({ tagline = false, scale = 1 }: { tagline?: boolean; scale?: number } = {}) {
+  const t = useT();
   const size = (value: number) => Math.round(value * scale);
   return (
     <View style={{ alignItems: "center" }}>
       <Image source={tagline ? require("@/assets/zenapay/logo-mark-reference.png") : require("@/assets/zenapay/logo-mark.jpeg")} style={{ width: tagline ? size(88) : 112, height: tagline ? size(84) : 112, borderRadius: tagline ? 0 : 32 }} />
       <Text style={{ color: colors.navy, fontSize: tagline ? size(38) : 24, fontWeight: "900", letterSpacing: tagline ? -0.8 : -0.4, marginTop: tagline ? size(8) : 10 }}>ZenaPay</Text>
-      {tagline ? <Text style={{ color: colors.text, fontSize: size(11), marginTop: size(2) }}>Simple. Sécurisé. Sans frontières.</Text> : null}
+      {tagline ? <Text style={{ color: colors.text, fontSize: size(11), marginTop: size(2) }}>{t("Simple. Sécurisé. Sans frontières.", "بسيط. آمن. بلا حدود.")}</Text> : null}
     </View>
   );
 }
 
 export function AppHeader({ title, subtitle, back = false, right, onBack }: { title: string; subtitle?: string; back?: boolean; right?: ReactNode; onBack?: () => void }) {
   const router = useRouter();
+  const t = useT();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: Math.max(insets.top, 16) + 6 }]}>
       <View style={styles.headerLeft}>
         {back ? (
-          <MotionPressable onPress={onBack ?? (() => router.back())} style={styles.backButton} accessibilityLabel="Retour" accessibilityRole="button">
+          <MotionPressable onPress={onBack ?? (() => router.back())} style={styles.backButton} accessibilityLabel={t("Retour", "رجوع")} accessibilityRole="button">
             <Ionicons name="arrow-back" size={22} color={colors.text} />
           </MotionPressable>
         ) : <BrandMark compact />}
@@ -273,5 +275,5 @@ export const styles = StyleSheet.create({
   infoIcon: { width: 38, height: 38, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   infoBody: { flex: 1 },
   infoLabel: { color: colors.text, fontSize: 14, fontWeight: "700" },
-  infoValue: { color: colors.muted, fontSize: 12, marginTop: 3, writingDirection: "ltr", textAlign: "left" },
+  infoValue: { color: colors.muted, fontSize: 12, marginTop: 3, flexShrink: 1 },
 });

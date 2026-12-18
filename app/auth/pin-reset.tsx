@@ -6,7 +6,7 @@ import { Alert, ScrollView, Text, TextInput, View } from "react-native";
 import { MotionPressable, AuthBrand, StaggeredEntrance, colors, PrimaryButton } from "@/components/tchadpay-ui";
 import { ScreenContainer } from "@/components/screen-container";
 import { trpc } from "@/lib/trpc";
-import { useLanguage, useT } from "@/lib/app-preferences";
+import { localizeBackendError, useLanguage, useT } from "@/lib/app-preferences";
 import { setRefreshToken, setSessionToken } from "@/lib/_core/auth";
 
 function PinBoxes({ value, onChange, inputRef, label }: { value: string; onChange: (value: string) => void; inputRef: React.RefObject<any>; label: string }) {
@@ -40,7 +40,7 @@ export default function PinResetScreen() {
       if (!result.challengeId) { Alert.alert(t("Demande reçue", "تم استلام الطلب"), t("Si ce numéro possède un compte actif, un code sera envoyé.", "إذا كان الرقم مرتبطاً بحساب نشط، فسيتم إرسال رمز.")); return; }
       setChallengeId(result.challengeId); setStage("confirm"); setRemaining(60); setCode("");
     },
-    onError: (error) => Alert.alert(t("Envoi impossible", "تعذر الإرسال"), error.message === "PIN_RESET_COOLDOWN" ? t("Veuillez patienter avant de demander un nouveau code.", "يرجى الانتظار قبل طلب رمز جديد.") : error.message),
+    onError: (error) => Alert.alert(t("Envoi impossible", "تعذر الإرسال"), error.message === "PIN_RESET_COOLDOWN" ? t("Veuillez patienter avant de demander un nouveau code.", "يرجى الانتظار قبل طلب رمز جديد.") : localizeBackendError(error, language, t("Réessayez plus tard.", "حاول مرة أخرى لاحقاً."))),
   });
   const confirm = trpc.auth.confirmPinReset.useMutation({
     onSuccess: async (result) => { await setSessionToken(result.accessToken); await setRefreshToken(result.refreshToken); router.replace("/(tabs)"); },

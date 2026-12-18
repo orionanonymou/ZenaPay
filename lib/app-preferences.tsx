@@ -5,6 +5,9 @@ export type Language = "fr" | "ar";
 export type Profile = { fullName: string; email: string; phone: string; avatarUri?: string; preferredLocale?: Language };
 export type KycTier = "unverified" | "verified";
 
+/** Valeurs techniques et financières : toujours lisibles de gauche à droite, y compris en arabe. */
+export const ltrStyle = { writingDirection: "ltr" as const, textAlign: "left" as const };
+
 export function normalizeLanguage(value: unknown): Language {
   return value === "ar" ? "ar" : "fr";
 }
@@ -63,11 +66,32 @@ export function useT() {
 
 export function kycTierLabel(tier: KycTier | null | undefined, language: Language) {
   const verified = tier === "verified";
-  return language === "fr" ? (verified ? "Verified" : "unverified") : (verified ? "موثق" : "غير موثق");
+  return language === "fr" ? (verified ? "Vérifié" : "Non vérifié") : (verified ? "تم التحقق" : "غير متحقق منه");
 }
 
 export function isKycVerified(tier: KycTier | null | undefined) {
   return tier === "verified";
+}
+
+export function formatLocalizedDate(value: string | number | Date, language: Language, withTime = false) {
+  const date = value instanceof Date ? value : new Date(value);
+  return new Intl.DateTimeFormat(language === "ar" ? "ar-TD" : "fr-FR", withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(date);
+}
+
+export function localizeBackendError(error: unknown, language: Language, fallback: string) {
+  const code = error instanceof Error ? error.message : "";
+  const messages: Record<string, [string, string]> = {
+    PHONE_CHAD_INVALID: ["Saisissez un numéro tchadien valide.", "أدخل رقم هاتف تشادياً صالحاً."],
+    PIN_LOGIN_INVALID: ["Le numéro ou le code PIN est incorrect.", "رقم الهاتف أو رمز PIN غير صحيح."],
+    PIN_RESET_COOLDOWN: ["Veuillez patienter avant de demander un nouveau code.", "يرجى الانتظار قبل طلب رمز جديد."],
+    PIN_RESET_EXPIRED: ["Le code a expiré. Demandez-en un nouveau.", "انتهت صلاحية الرمز. اطلب رمزاً جديداً."],
+    PIN_RESET_LOCKED: ["Trop de tentatives. Demandez un nouveau code.", "محاولات كثيرة. اطلب رمزاً جديداً."],
+    PIN_CONFIRMATION_MISMATCH: ["Les deux codes PIN ne correspondent pas.", "رمزا PIN غير متطابقين."],
+    KYC_REQUIRED: ["Validez votre KYC avant de continuer.", "تحقق من هويتك قبل المتابعة."],
+    CURRENT_PIN_REQUIRED: ["Votre ancien code PIN est requis.", "رمز PIN القديم مطلوب."],
+  };
+  const message = messages[code];
+  return message ? (language === "fr" ? message[0] : message[1]) : fallback;
 }
 
 export const copy = {
