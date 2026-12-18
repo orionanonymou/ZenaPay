@@ -36,7 +36,7 @@ Le développement est volontairement mis en pause sur le TODO technique afin de 
 3. **Clôture de l’audit multilingue** : corriger toute anomalie éventuellement révélée par ces validations natives et visuelles, puis mettre à jour les preuves de recette dans cette documentation.
 4. **Fonctionnalités externes à ne pas déclarer comme livrées sans raccordement réel** : intégration WhatsApp Business et intégration d’un fournisseur de cartes virtuelles réel, avec tests d’intégration autorisés et secrets configurés.
 5. **Modules admin encore en préparation** : transactions, packs/offres, support, paramètres et journal d’activité complet restent à activer lorsqu’ils disposeront de leurs repositories et procédures serveur persistés. Les routes et permissions existantes ne doivent pas être modifiées prématurément.
-6. **Documentation produit à produire ultérieurement** : cahier des charges, business plan, business model Canvas et diagrammes, à rédiger à partir des versions de référence fournies par le porteur du projet, avec la sécurité de ZenaPay explicitement couverte.
+6. **Diagrammes produit à réaliser ultérieurement** : le cahier des charges, le business plan et le Business Model Canvas sont déjà réalisés par le porteur du projet. Seuls les diagrammes restent à préparer dans les prochains jours.
 
 ### Éléments déjà clôturés et à ne pas refaire
 
@@ -47,3 +47,72 @@ Le développement est volontairement mis en pause sur le TODO technique afin de 
 - Tests automatisés, build, contrôle du diff et synchronisation GitHub effectués lors du dernier checkpoint.
 
 La reprise devra commencer par les points 1 et 2 ci-dessus, sans réouvrir les migrations Supabase ni modifier les endpoints, rôles, règles de sécurité, secrets ou modèle KYC sans demande explicite.
+
+## Nouvelle feuille de route — Site vitrine futuriste et séparation de la console admin — 18 décembre 2026
+
+Le prochain chantier porte sur la version Web vitrine publique de ZenaPay. Il devra être traité comme un produit séparé de l’application mobile existante, tout en réutilisant son identité visuelle, ses couleurs, ses règles FR/AR et ses contraintes métier. Le module admin sera revu après ce chantier, et aucune modification de sa protection actuelle ne doit être déduite automatiquement de cette feuille de route.
+
+### Découpage fonctionnel proposé
+
+#### Lot A — Socle public et architecture de séparation
+
+- Créer la vitrine publique avec des routes distinctes de l’application mobile.
+- Préserver l’application existante et ses routes utilisateur pendant la construction de la vitrine.
+- Ne placer aucun lien, bouton ou indice admin dans la navbar, le footer, les métadonnées publiques ou le sitemap.
+- Prévoir le chemin admin privé via une variable d’environnement non exposée au client public ; ne jamais coder `/admin` comme accès public de la vitrine.
+- Ajouter `noindex, nofollow` et des contrôles serveur pour la zone admin lorsque sa refonte sera autorisée.
+
+#### Lot B — Direction artistique et système de motion
+
+- Réutiliser exactement les couleurs, boutons, badges, bordures, fonds et accents de ZenaPay.
+- Construire un glassmorphism léger, des lueurs périphériques fines, des micro-textures discrètes et une hiérarchie lisible sur mobile et desktop.
+- Implémenter les apparitions étagées, les transitions spring, les états focus, les press states et les tiroirs/modales responsives.
+- Respecter `prefers-reduced-motion` et fournir un comportement statique accessible sans animation.
+
+#### Lot C — Hero et showcase des cartes
+
+- Afficher uniquement les cartes virtuelles **Express** et **Standard**.
+- Exclure complètement toute mention de carte Premium.
+- Mettre en scène les cartes dans un stage interactif avec tilt, parallaxe, reflet lumineux et bascule Express/Standard.
+- Ajouter une transition vers l’aperçu des usages et du flux de recharge Mobile Money `+235`.
+- Conserver les numéros, références et montants en lecture LTR, y compris lorsque la langue arabe est active.
+
+#### Lot D — Pages commerciales et simulateur
+
+- `/` : hero, showcase cartes, recharge `+235`, sécurité/KYC, ancrage local, preuve sociale et CTA de téléchargement.
+- `/offres` : comparatif Express/Standard, usages, plafonds indicatifs, frais transparents et sélection vers le simulateur.
+- Simulateur intégré à l’accueil et aux offres : montant, frais estimés et aperçu du débit, avec la mention obligatoire « simulation indicative » tant que les tarifs contractuels ne sont pas verrouillés.
+- `/services` : cartes virtuelles, recharges Mobile Money, OTP WhatsApp, PIN/biométrie, RLS et notifications e-mail transactionnelles.
+
+#### Lot E — Pages institutionnelles et conversion
+
+- `/a-propos` : vision, équipe/pôles et ancrage au Tchad/N’Djaména.
+- `/contact` : coordonnées officielles, support, présence locale, formulaire protégé contre l’abus et soumis à un rate limit.
+- `/faq` : recherche et filtrage sur Express/Standard, recharges, OTP WhatsApp, KYC et reçus e-mail.
+- Ajouter les CTA de téléchargement sans exposer de secret, PAN, CVV ou PIN.
+
+#### Lot F — Pages légales, SEO et accessibilité
+
+- `/mentions-legales`.
+- `/politique-confidentialite`, avec procédure de suppression de compte.
+- `/cgu`.
+- Préparer les métadonnées, le sitemap et les règles d’indexation en excluant strictement l’admin.
+- Vérifier le contraste, le clavier, les lecteurs d’écran, le responsive et le comportement FR/AR RTL.
+
+#### Lot G — Données, notifications et gouvernance
+
+- Utiliser uniquement les données métier autorisées : cartes virtuelles Express/Standard et recharges Mobile Money `+235`.
+- Ne jamais ajouter ou afficher une fonctionnalité de retrait Mobile Money.
+- Concevoir les notifications e-mail transactionnelles via domaine personnalisé et Resend, sans PAN, CVV ni PIN dans les messages.
+- Ne créer aucune table, colonne, fonction PostgreSQL ou politique RLS sans afficher le SQL complet et obtenir une approbation écrite explicite préalable.
+- Si une intégration WhatsApp, Resend ou fournisseur de cartes est seulement préparée, la présenter comme non livrée jusqu’aux tests réels.
+
+### Ordre de reprise recommandé
+
+1. Valider l’architecture de séparation entre vitrine publique, application mobile et future console admin.
+2. Construire le socle vitrine, la navigation FR/AR et le design system partagé.
+3. Implémenter le hero et le showcase Express/Standard avec mode réduit.
+4. Développer les pages Offres, Services et le simulateur indicatif.
+5. Ajouter les pages institutionnelles, FAQ, contact et pages légales.
+6. Effectuer l’audit responsive, RTL/LTR, accessibilité, SEO et sécurité de la vitrine.
+7. Revenir ensuite au module admin avec une proposition séparée avant toute modification de son chemin privé, de son authentification ou de ses politiques Supabase.
