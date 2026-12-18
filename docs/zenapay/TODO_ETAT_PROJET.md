@@ -158,7 +158,7 @@ Le lot institutionnel est implémenté côté vitrine publique, sans migration S
 - `/a-propos` présente la vision de ZenaPay, son positionnement de plateforme technique/distributeur, ses pôles de clarté, sécurité et ancrage local au Tchad/N’Djaména, sans inventer d’équipe nominative ou d’adresse.
 - `/contact` présente les parcours de support lié au compte, la FAQ, la présence au Tchad et les précautions de sécurité. Aucun e-mail, numéro ou adresse officielle n’est inventé.
 - La vitrine ne prétend pas envoyer un formulaire public : aucun endpoint, stockage/notification, anti-abus et rate limit public ne sont raccordés. Le parcours renvoie vers le support authentifié de l’application.
-- `/faq` propose une recherche locale, un filtrage par catégories et un accordéon bilingue FR/AR couvrant ZenaPay, Express/Standard, recharges `+235`, KYC, sécurité, paiements échoués et notifications externes non livrées.
+- `/faq` propose une recherche locale, un filtrage par catégories et un accordéon bilingue FR/AR couvrant ZenaPay, Express/Standard, recharges `+235`, OTP, KYC, sécurité, paiements échoués, reçus e-mail et notifications externes non livrées.
 - Les CTA institutionnels pointent uniquement vers `/auth/login`, `/offres`, `/faq` ou les parcours publics existants. Aucun lien admin, téléchargement fictif, secret, PAN, CVV, PIN, carte Premium ou retrait Mobile Money n’est exposé.
 - Les données FAQ sont locales et indicatives ; aucun nouveau modèle, endpoint ou contrat Supabase n’a été introduit.
 
