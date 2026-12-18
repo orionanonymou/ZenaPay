@@ -138,3 +138,15 @@ Le socle public est implémenté sans migration SQL, sans modification Supabase 
 - `pnpm test -- --run` : 11 fichiers et 65 tests réussis.
 - `pnpm build` : réussi (`dist/index.js` généré).
 - La vérification DOM du preview confirme `dir="rtl"`/`lang="ar"` en arabe puis `dir="ltr"`/`lang="fr"` après basculement ; la largeur de défilement reste égale à la largeur viewport sur la capture desktop.
+
+## État du Lot D — Pages commerciales et simulateur — 18 décembre 2026
+
+Le lot commercial est livré côté vitrine publique, sans migration SQL, sans écriture Supabase et sans raccordement à un fournisseur externe.
+
+- `/offres` présente uniquement Express et Standard avec visuels de cartes, durées, frais indicatifs, plafonds indicatifs, limites de dépôt et descriptions FR/AR.
+- Le comparatif permet de sélectionner visuellement une offre et conserve les informations sensibles de carte hors de la vitrine.
+- Le simulateur indicatif calcule localement une commission d’affichage de 3 % et le débit estimé ; il rappelle que le récapitulatif contractuel de l’application fait foi.
+- `/services` détaille les cartes virtuelles, les recharges Mobile Money `+235`, les contrôles KYC/PIN/biométrie et le parcours en trois étapes.
+- Les notifications externes WhatsApp Business et e-mail transactionnel sont présentées comme non livrées tant que le raccordement et les tests réels n’existent pas.
+- Les textes commerciaux n’exposent ni PAN, ni CVV, ni PIN, ni lien admin, ni mention de carte Premium, ni fonctionnalité de retrait Mobile Money.
+- Les tests navigateur ont confirmé le basculement arabe (`dir=rtl`, `lang=ar`), l’absence de débordement horizontal, le maintien des montants en LTR et le recalcul du simulateur sur 50 000 FCFA (`1 500` de commission, `51 500` de débit estimé).
