@@ -186,3 +186,24 @@ Le volet légal informatif est livré côté vitrine publique, sans migration SQ
 - `git diff --check` : réussi.
 - `pnpm test -- --run` : 11 fichiers et 65 tests réussis.
 - Les routes `/mentions-legales`, `/politique-confidentialite` et `/cgu` répondent en HTTP 200 sur le preview local.
+
+
+## Lot F — SEO et accessibilité, passe d’implémentation — 19 décembre 2026
+
+La passe SEO et accessibilité est implémentée sans migration Supabase, sans modification de la console admin, des rôles, des endpoints métier, des secrets ou du modèle KYC.
+
+- `components/public/public-seo.tsx` centralise les titres, descriptions, Open Graph, Twitter Card, langue SEO et robots meta pour les neuf routes publiques autorisées.
+- Les métadonnées absolues, `canonical`, `og:url` et l’indexation ne sont activés que lorsqu’une URL HTTPS officielle est fournie par `EXPO_PUBLIC_SITE_URL` ou `PUBLIC_SITE_URL`. Aucun preview interne n’est utilisé comme domaine canonique.
+- `server/public-seo.ts` expose `robots.txt` et `sitemap.xml` à partir d’une liste explicite limitée à `/`, `/offres`, `/services`, `/a-propos`, `/contact`, `/faq`, `/mentions-legales`, `/politique-confidentialite` et `/cgu`.
+- Sans domaine officiel, `robots.txt` interdit l’indexation du preview et `sitemap.xml` répond sans document canonique. Avec un domaine HTTPS valide, les chemins privés `/admin`, `/app`, `/api/`, `/auth/` et `/oauth/` restent exclus et le sitemap ne contient aucune route privée.
+- Les contrôles de navigation publique principaux ont reçu des labels accessibles, les accordéons FAQ exposent leur état `expanded`, et un style `:focus-visible` rend la navigation clavier visible sur Web.
+- Les nombres, montants, références, `+235`, PIN, OTP et identifiants techniques restent protégés par les règles LTR existantes en contexte arabe. Les textes publics restent limités aux cartes Express/Standard et aux recharges Mobile Money, sans retrait, Premium, PAN, CVV ou PIN exposé.
+
+### Validation de cette passe
+
+- `pnpm check` : réussi.
+- `pnpm test -- --run` : 12 fichiers et 69 tests réussis, dont 4 tests SEO.
+- `pnpm build` : réussi (`dist/index.js` généré).
+- `git diff --check` : réussi.
+- Le contrôle statique des composants publics confirme les rôles/labels des contrôles principaux et le focus clavier global. Les captures FR/AR 375×812 et 1280×800 ainsi que la recette native Android/iOS restent à rejouer sur un runtime/appareil stabilisé.
+- Le seul élément bloquant pour l’indexation définitive reste la fourniture du domaine HTTPS public réel par le porteur du projet.

@@ -9,6 +9,7 @@ import { createContext } from "./context";
 import { createCorsMiddleware } from "./cors";
 import { clearLegacySessionCookie } from "./cookies";
 import { handleCardProviderWebhook } from "../webhook";
+import { registerPublicSeoRoutes } from "../public-seo";
 
 async function startServer() {
   const app = express();
@@ -16,6 +17,7 @@ async function startServer() {
 
   app.use(createCorsMiddleware());
   app.use(clearLegacySessionCookie());
+  registerPublicSeoRoutes(app);
 
   app.post("/api/webhooks/card-provider", express.raw({ type: "application/json", limit: "1mb" }), handleCardProviderWebhook);
 

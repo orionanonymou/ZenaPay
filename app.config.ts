@@ -28,7 +28,7 @@ const schemeFromBundleId = `manus${timestamp}`;
 
 const env = {
   // App branding - update these values directly (do not use env vars)
-  appName: "TchadPay",
+  appName: "ZenaPay",
   appSlug: "tchadpay",
   // Durable HTTPS URL used for the project logo metadata.
   logoUrl: "https://files.manuscdn.com/user_upload_by_module/session_file/310519664125550326/HHtiLBnPJvGuOAmB.png",
@@ -40,6 +40,8 @@ const env = {
 // Expo serializes this browser-safe subset into native and web bundles. The server-only
 // MANUS_API_KEY and MANUS_JWT_SECRET must never enter this object.
 const publicRuntime = {
+  publicSiteUrl: process.env.EXPO_PUBLIC_SITE_URL ?? process.env.PUBLIC_SITE_URL ?? "",
+  logoUrl: env.logoUrl,
   oauthPortalUrl:
     process.env.MANUS_OAUTH_PORTAL_URL ??
     process.env.VITE_OAUTH_PORTAL_URL ??

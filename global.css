@@ -1,3 +1,9 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Focus clavier visible sur la vitrine publique et les contrôles Web. */
+:focus-visible {
+  outline: 3px solid #f4a340;
+  outline-offset: 3px;
+}
