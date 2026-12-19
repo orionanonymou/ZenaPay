@@ -168,3 +168,21 @@ Le lot institutionnel est implémenté côté vitrine publique, sans migration S
 - `git diff --check` : réussi.
 - `pnpm test -- --run` : 11 fichiers et 65 tests réussis.
 - `pnpm build` : réussi (`dist/index.js` généré).
+
+## État du Lot F — Pages légales, SEO et accessibilité — 19 décembre 2026
+
+Le volet légal informatif est livré côté vitrine publique, sans migration SQL, sans écriture Supabase et sans modification du module admin.
+
+- `/mentions-legales` présente le positionnement de ZenaPay comme plateforme technique/distributeur, le périmètre Express/Standard et Mobile Money `+235`, les règles de sécurité et la réserve concernant les informations d’identification officielles non encore validées.
+- `/politique-confidentialite` décrit les catégories de données, les finalités, le KYC, le stockage privé des justificatifs, la sécurité locale du PIN/biométrie et une procédure de demande de suppression via le support authentifié, sans promettre un endpoint public inexistant.
+- `/cgu` décrit le rôle de ZenaPay, la validation KYC préalable, les offres et frais indicatifs, les obligations de sécurité et le statut non livré des intégrations externes avant raccordement et tests réels.
+- Les trois pages sont bilingues FR/AR, utilisent le shell public partagé et proposent des CTA vers la connexion et la FAQ. Aucun lien admin, secret, PAN, CVV, PIN, carte Premium ou retrait Mobile Money n’est exposé.
+- Les captures responsive confirment le rendu mobile des pages Confidentialité et CGU. Une capture de Mentions légales a été relancée pendant le bundling Metro et devra être recontrôlée après stabilisation du preview.
+- Le domaine canonique public n’étant pas configuré dans le projet, aucune URL canonique ou métadonnée absolue inventée n’a été ajoutée. Le sitemap/robots et les métadonnées SEO définitives restent à finaliser après déclaration du domaine public réel, avec exclusion stricte de l’admin.
+
+### Validation technique du Lot F
+
+- `pnpm check` : réussi.
+- `git diff --check` : réussi.
+- `pnpm test -- --run` : 11 fichiers et 65 tests réussis.
+- Les routes `/mentions-legales`, `/politique-confidentialite` et `/cgu` répondent en HTTP 200 sur le preview local.
