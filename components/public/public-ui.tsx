@@ -5,7 +5,7 @@ import { colors, MotionPressable, StaggeredEntrance } from "@/components/tchadpa
 import { useT } from "@/lib/app-preferences";
 
 export function PublicPage({ children, narrow = false }: PropsWithChildren<{ narrow?: boolean }>) {
-  return <View style={{ width: "100%", maxWidth: narrow ? 1040 : 1320, alignSelf: "center", paddingHorizontal: 20 }}>{children}</View>;
+  return <View style={{ width: "100%", maxWidth: narrow ? 1120 : 1440, alignSelf: "center", paddingHorizontal: 20 }}>{children}</View>;
 }
 
 export function Eyebrow({ children, tone = colors.orange }: { children: ReactNode; tone?: string }) {
@@ -29,8 +29,8 @@ export function OrbitalBackdrop({ dark = true }: { dark?: boolean }) {
   return <View pointerEvents="none" style={{ position: "absolute", inset: 0, overflow: "hidden" }}><View style={{ position: "absolute", width: 540, height: 540, borderRadius: 270, right: -190, top: -190, borderWidth: 1, borderColor: dark ? "rgba(76,196,235,0.25)" : "rgba(23,55,99,0.08)" }} /><View style={{ position: "absolute", width: 390, height: 390, borderRadius: 195, right: -100, top: -100, borderWidth: 1, borderColor: dark ? "rgba(244,163,64,0.25)" : "rgba(244,163,64,0.18)" }} /><View style={{ position: "absolute", width: "80%", height: 1, right: 0, top: "44%", backgroundColor: dark ? "rgba(76,196,235,0.18)" : "rgba(23,55,99,0.08)", transform: [{ rotate: "-12deg" }] }} /></View>;
 }
 
-export function Reveal({ children, delay = 0 }: PropsWithChildren<{ delay?: number }>) {
-  return <StaggeredEntrance delay={delay} distance={18}>{children}</StaggeredEntrance>;
+export function Reveal({ children, delay = 0, style }: PropsWithChildren<{ delay?: number; style?: ViewStyle }>) {
+  return <StaggeredEntrance delay={delay} distance={18} style={style}>{children}</StaggeredEntrance>;
 }
 
 export function NumberBadge({ children, tone = colors.orange }: PropsWithChildren<{ tone?: string }>) {

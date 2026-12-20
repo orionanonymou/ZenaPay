@@ -309,3 +309,24 @@ L’accueil présente maintenant un parcours en quatre étapes, les publics part
 Les livrables sont enregistrés dans `docs/zenapay/rapport-audit-vitrine.md`, `docs/zenapay/rapport-inspiration-solimi.md`, `docs/zenapay/guide-style-aurora-fintech.md` et `docs/zenapay/liste-fichiers-passe-futuriste-premium.md`. L’analyse de Solimi est limitée à des principes de structure et d’expérience ; aucun contenu, logo, visuel ou média n’est copié.
 
 Cette passe ne crée aucune table, colonne, politique RLS ou intégration externe. Les routes mobiles, Supabase, le KYC, l’authentification, les endpoints et les rôles restent inchangés. Restent à faire avant publication : mesurer le LCP et le budget JavaScript avec Lighthouse, terminer la recette arabe/RTL sur la prévisualisation, confirmer le domaine, les métadonnées SEO absolues, les stores, les tarifs, les coordonnées et les noms d’équipe.
+
+
+## Addendum — audit responsive, RTL et composition finale de la vitrine — 20 décembre 2026
+
+La passe de contrôle visuel a été poursuivie sur le périmètre Web public uniquement, sans modifier les routes mobiles, Supabase, les endpoints métier, les rôles, l’authentification ou le modèle KYC.
+
+- Les huit routes publiques `/`, `/offres`, `/services`, `/a-propos`, `/contact`, `/faq`, `/mentions-legales` et `/politique-confidentialite` ont été capturées aux formats desktop `1440×900`, tablette `768×1024` et mobile `390×844` ; les zones hors premier écran ont aussi été vérifiées par inspection du code et du contenu rendu.
+- Les conteneurs des pages institutionnelles et légales ont été élargis sur desktop : À propos/Contact utilisent `1280`, FAQ `1120` et les pages légales `1180`, tout en conservant des marges et une largeur mobile fluides.
+- La navbar et le footer passent désormais en composition compacte sous `900 px`, ce qui stabilise la tablette et évite que les onglets changent de structure selon la longueur de la page. Le desktop conserve une navigation centrée ; le mobile conserve une composition multi-ligne lisible.
+- Le contrôle mobile a détecté un chevauchement entre les statistiques du hero et les cartes Express/Standard. Un espacement vertical dédié a été ajouté avant le stage des cartes ; la capture mobile suivante confirme que les statistiques restent lisibles et que le visuel commence sous leur bloc.
+- Les trois descriptions du bloc « Pour qui » utilisent maintenant de vraies variantes arabes : particuliers, indépendants et petites équipes ne réaffichent plus le texte français lorsque l’arabe est actif.
+- Le sélecteur FR/AR a été testé dans le navigateur sandbox : le passage vers l’arabe active `dir="rtl"` et `lang="ar"`, inverse correctement la composition du hero et de la navbar, localise les sections, les cartes, les CTA, la FAQ, le footer et la liste d’attente, tout en conservant les marques, `+235` et les références techniques lisibles.
+- Les captures initiales parfois blanches ou affichant le bundling ont été relancées individuellement après stabilisation de Metro ; elles sont traitées comme des états de compilation transitoires et non comme un défaut de composition final.
+
+### Validation de l’addendum
+
+- `pnpm check` : réussi.
+- `pnpm test -- --run` : 12 fichiers et 69 tests réussis.
+- `pnpm build` : réussi (`dist/index.js` généré).
+- `git diff --check` : réussi.
+- La recette native Android/iOS reste à effectuer sur appareil ou émulateur connecté. Le domaine HTTPS public réel, les métadonnées SEO absolues définitives, les URL officielles App Store/Google Play, les tarifs contractuels, les coordonnées confirmées et les intégrations externes restent volontairement non déclarés comme livrés.
