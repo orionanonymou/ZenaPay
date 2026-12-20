@@ -207,3 +207,72 @@ La passe SEO et accessibilité est implémentée sans migration Supabase, sans m
 - `git diff --check` : réussi.
 - Le contrôle statique des composants publics confirme les rôles/labels des contrôles principaux et le focus clavier global. Les captures FR/AR 375×812 et 1280×800 ainsi que la recette native Android/iOS restent à rejouer sur un runtime/appareil stabilisé.
 - Le seul élément bloquant pour l’indexation définitive reste la fourniture du domaine HTTPS public réel par le porteur du projet.
+
+## Refonte vitrine publique institutionnelle — 19 décembre 2026
+
+La vitrine Web a été refondue pour devenir strictement institutionnelle et orientée présentation/téléchargement de l’application. Les clients ne disposent plus d’un accès de connexion ou de création de compte sur le site : ces parcours restent exclusivement dans l’application mobile. Aucun lien admin n’est exposé dans la navigation ou le pied de page.
+
+- La navbar publique utilise une structure arrondie à bordure, avec Accueil, Offres, Services, À propos, FAQ et Contact, ainsi qu’un sélecteur FR/AR.
+- L’accueil présente une direction premium desktop, un hero institutionnel, la mission, la vision, les pôles de l’équipe fondatrice sans noms non validés, les services, la sécurité et un bloc de téléchargement.
+- Les cartes virtuelles Express et Standard sont présentées avec leurs visuels ZenaPay, une animation flottante et une scène responsive ; sur mobile, elles s’empilent dans la largeur disponible sans débordement horizontal.
+- `components/public/public-download.tsx` active uniquement des URL HTTPS configurées pour l’App Store et Google Play. En leur absence, les boutons restent désactivés et affichent « bientôt disponible » ; aucune URL fictive n’a été ajoutée.
+- Les textes publics restent limités aux cartes Express/Standard et aux recharges Mobile Money `+235`. Aucun retrait Mobile Money, carte Premium, PAN, CVV, PIN ou donnée client n’est affiché.
+- Les anciennes références publiques à `/auth/login` et aux libellés de connexion client ont été retirées ou remplacées par des parcours institutionnels vers FAQ, Contact ou téléchargement.
+- Les ancres de défilement utilisent `nativeID` pour conserver la compatibilité React Native Web et native.
+
+### Validation de la refonte vitrine
+
+- `pnpm check` : réussi.
+- `pnpm test -- --run` : 12 fichiers et 69 tests réussis.
+- `pnpm build` : réussi (`dist/index.js` généré).
+- `git diff --check` : réussi avant clôture.
+- Captures validées : accueil desktop `1280×800`, accueil mobile `375×812`, Offres/Services desktop et À propos/Contact/FAQ/légales mobile. La FAQ a été recapturée après stabilisation du bundling Metro.
+- Contrôle navigateur arabe : `dir="rtl"`, `lang="ar"`, `scrollWidth=clientWidth=1280`, sans débordement horizontal.
+- Contrôle navigateur français après retour depuis l’arabe : `dir="ltr"`, `lang="fr"`, `scrollWidth=clientWidth=1280`, sans débordement horizontal.
+- La recette native Android/iOS, les URL officielles des stores et le domaine HTTPS canonique restent hors périmètre de cette étape.
+
+## Passe responsive, navigation et motion design — 19 décembre 2026
+
+Une seconde passe a été réalisée après contrôle sur les captures grand écran fournies. La vitrine exploite désormais davantage la largeur disponible sur PC et tablette au lieu de rester limitée à une colonne centrale trop étroite.
+
+- Le conteneur public et le footer utilisent une largeur maximale adaptée aux écrans larges, avec des marges latérales conservées pour la lisibilité.
+- La navigation principale est centrée sur desktop et tablette. Le bouton Contact jaune a été supprimé ; Contact reste uniquement un onglet institutionnel normal.
+- Le sélecteur de langue utilise désormais `🇫🇷` pour le français et `ع` pour l’arabe, avec des labels accessibles conservés.
+- Sur téléphone, la navbar passe sur une composition multi-ligne centrée afin que Accueil, Offres, Services, À propos, FAQ et Contact soient visibles sans devoir deviner un balayage horizontal.
+- Le hero intègre des motifs futuristes discrets (cercles orbitaux et lignes) inspirés de la mise en scène de Solimi, sans réutiliser ses contenus ni ses fonctions non prévues pour ZenaPay.
+- La carte Express et la carte Standard alternent automatiquement la position de premier plan toutes les quelques secondes, avec une variation d’échelle et de profondeur. Les messages du hero réapparaissent également par séquences courtes.
+- Le shell public applique une apparition étagée aux pages ; les animations existantes restent compatibles avec un affichage statique lorsque les animations sont réduites.
+
+### Références consultées et éléments retenus
+
+- Solimi (`https://www.solimi.co/`) : hero visuel orienté bénéfice, téléchargements, blocs de services, argumentaire de confiance, médiathèque/tutoriels, partenaires, contact et footer institutionnel. Les mentions de retrait d’espèces et les offres spécifiques à Solimi ont été volontairement exclues de ZenaPay.
+- Sony Group (`https://sony.com/en/`) : hiérarchie éditoriale claire, mise en avant de contenus, présentation de l’entreprise et des activités, actualités, réseaux sociaux et sitemap. Pour ZenaPay, cela se traduit par une hiérarchie mission → offres → sécurité → équipe → téléchargement → informations légales, adaptée à une fintech tchadienne.
+
+### Validation de cette passe
+
+- `pnpm check` : réussi.
+- `pnpm test -- --run` : 12 fichiers et 69 tests réussis.
+- `pnpm build` : réussi (`dist/index.js` généré).
+- `git diff --check` : réussi avant clôture.
+- Captures vérifiées sur accueil desktop `1920×930`, tablette `768×1024` et mobile `375×812`.
+- Aucun CTA Contact jaune ni accès client Web ne subsiste dans les composants publics.
+
+## Passe de conformité institutionnelle — 19 décembre 2026
+
+La seconde passe de conformité de la vitrine publique est appliquée sans migration SQL, sans écriture Supabase, sans modification des routes mobiles, de l’authentification, des endpoints métier, des rôles ou du KYC.
+
+Les anciens visuels de cartes contenant un nom réel, un numéro réel, une terminaison sensible ou un logo de réseau ont été retirés de la vitrine. `/offres` utilise désormais le composant neutre `PublicCardVisual`. Les offres Express et Standard lisent leurs durées, frais, plafonds et limites depuis `components/public/site.config.ts`, avec « À confirmer » / `سيتم التأكيد` pour les valeurs non validées. Le simulateur de commission codée en dur a été remplacé par un bloc « Tarifs communiqués au lancement » bilingue.
+
+Les mentions « Sans frontières », « PIN à 6 chiffres » et « Télécharger l’application » ont été retirées des composants publics. Le positionnement retenu est « Paiements en ligne », « Code PIN et biométrie locale » et « Être prévenu au lancement ». La recharge Mobile Money est explicitement marquée « bientôt disponible » ; aucun opérateur, partenaire ou lien de store non contractualisé n’est inventé.
+
+Le site conserve son rôle strictement institutionnel : aucun bouton de connexion ou de création de compte client Web. Les parcours liés au compte sont renvoyés explicitement vers l’application mobile. La liste d’attente de `public-download.tsx` reste locale et non persistée ; aucun stockage Supabase ne sera ajouté sans SQL complet affiché et approbation écrite préalable. La mention institutionnelle obligatoire reste présente : ZenaPay est une plateforme technique et un distributeur de cartes virtuelles émises par un prestataire tiers ; les frais, plafonds et limites affichés sont indicatifs.
+
+### Validation de la passe
+
+`pnpm check`, `pnpm test -- --run` avec 12 fichiers et 69 tests, `pnpm build` et `git diff --check` sont réussis. L’audit statique des composants publics ne trouve plus d’occurrence Visa/Mastercard, nom ou terminaison sensible, montant métier non validé, « Sans frontières », « PIN à 6 chiffres », « Télécharger l’application », route `/auth/login` ou connexion client Web. Les routes mobiles `/app`, `/cards`, `/tutorials`, `/history` et `/profile` n’ont pas été modifiées par cette passe.
+
+## Addendum de recette responsive — 19 décembre 2026
+
+Le contrôle visuel a détecté puis corrigé un défaut de layout desktop dans la navbar : le conteneur du logo occupait toute la ligne et masquait les onglets. La largeur du bloc de marque est maintenant adaptative ; les onglets Accueil, Offres, Services, À propos, FAQ et Contact sont visibles et centrés sur desktop/tablette, tandis que la composition multi-ligne mobile est conservée.
+
+Les captures Web rejouées après correction confirment le rendu de l’accueil et des pages Offres/Services sur 1440×900 et 390×844, ainsi que de l’accueil et de la FAQ sur 768×1024. Les pages Offres et Services ont été recapturées après stabilisation du bundling Metro. Les captures initiales peuvent afficher brièvement l’écran « Bundling… » pendant la compilation d’une route ; elles ne constituent pas un défaut du rendu final. La capture arabe n’a pas été automatisée dans cette passe faute d’outil d’interaction navigateur disponible ; le sélecteur FR/AR et les traductions restent présents dans le code.
