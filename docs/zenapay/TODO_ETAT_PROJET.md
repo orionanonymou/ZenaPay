@@ -299,3 +299,13 @@ La réécriture complète de la vitrine publique est stabilisée sur le périmè
 - `pnpm check` : réussi. `pnpm test -- --run` : 12 fichiers et 69 tests réussis. `pnpm build` : réussi. `git diff --check` : réussi.
 
 La refonte est commitée et poussée sur `origin/main` ainsi que sur le dépôt GitHub `ZenaPay/main`. Restent hors de cette étape : le domaine HTTPS public réel, les métadonnées SEO absolues définitives, les URL officielles des stores, la recette native Android/iOS et les intégrations externes non raccordées. Aucun nouveau SQL ou stockage de liste d’attente ne doit être ajouté sans approbation écrite explicite.
+
+## Passe « Futuriste Premium » — corrections finales et livrables — 20 décembre 2026
+
+La passe complémentaire reste limitée à la vitrine publique. La page Offres corrige le badge qui recouvrait le visuel de carte, augmente la hauteur de la zone de présentation et répartit Express et Standard dans deux colonnes flexibles équilibrées. La légende technique du hero est remplacée par « Deux cartes, un choix clair. ».
+
+L’accueil présente maintenant un parcours en quatre étapes, les publics particuliers/indépendants/petites équipes, le bloc de sécurité, une équipe institutionnelle sans nom inventé, une zone d’éducation et tutoriels à renseigner, une FAQ courte et la liste d’attente. `prefers-reduced-motion` est détecté explicitement sur Web : l’alternance et le flottement des cartes sont désactivés lorsque la préférence est active.
+
+Les livrables sont enregistrés dans `docs/zenapay/rapport-audit-vitrine.md`, `docs/zenapay/rapport-inspiration-solimi.md`, `docs/zenapay/guide-style-aurora-fintech.md` et `docs/zenapay/liste-fichiers-passe-futuriste-premium.md`. L’analyse de Solimi est limitée à des principes de structure et d’expérience ; aucun contenu, logo, visuel ou média n’est copié.
+
+Cette passe ne crée aucune table, colonne, politique RLS ou intégration externe. Les routes mobiles, Supabase, le KYC, l’authentification, les endpoints et les rôles restent inchangés. Restent à faire avant publication : mesurer le LCP et le budget JavaScript avec Lighthouse, terminer la recette arabe/RTL sur la prévisualisation, confirmer le domaine, les métadonnées SEO absolues, les stores, les tarifs, les coordonnées et les noms d’équipe.
