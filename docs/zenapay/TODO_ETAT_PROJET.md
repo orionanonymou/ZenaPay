@@ -276,3 +276,26 @@ Le site conserve son rôle strictement institutionnel : aucun bouton de connexio
 Le contrôle visuel a détecté puis corrigé un défaut de layout desktop dans la navbar : le conteneur du logo occupait toute la ligne et masquait les onglets. La largeur du bloc de marque est maintenant adaptative ; les onglets Accueil, Offres, Services, À propos, FAQ et Contact sont visibles et centrés sur desktop/tablette, tandis que la composition multi-ligne mobile est conservée.
 
 Les captures Web rejouées après correction confirment le rendu de l’accueil et des pages Offres/Services sur 1440×900 et 390×844, ainsi que de l’accueil et de la FAQ sur 768×1024. Les pages Offres et Services ont été recapturées après stabilisation du bundling Metro. Les captures initiales peuvent afficher brièvement l’écran « Bundling… » pendant la compilation d’une route ; elles ne constituent pas un défaut du rendu final. La capture arabe n’a pas été automatisée dans cette passe faute d’outil d’interaction navigateur disponible ; le sélecteur FR/AR et les traductions restent présents dans le code.
+
+## Clôture de la refonte UI/UX premium publique — 20 décembre 2026
+
+La réécriture complète de la vitrine publique est stabilisée sur le périmètre Web uniquement. Elle ne modifie ni l’application mobile, ni les routes `/app`, ni Supabase, ni les endpoints métier, ni les rôles, ni les règles KYC, ni l’authentification client ou administrateur.
+
+- `components/public/public-ui.tsx` fournit maintenant un mini design system partagé : pages fluides, en-têtes éditoriaux, boutons, cartes vitrées, badges, motifs orbitaux et révélations étagées.
+- `public-shell.tsx` utilise une navbar institutionnelle arrondie avec les onglets centrés Accueil, Offres, Services, À propos, FAQ et Contact. Le doublon FR/AR desktop a été corrigé : un seul sélecteur est affiché sur desktop comme sur mobile.
+- `public-home.tsx` présente un hero sombre premium, les cartes Express/Standard en motion design avec alternance automatique de premier plan, les statistiques 02 / +235 / 01, la clarté de l’offre, la sécurité par conception, Mobile Money bientôt disponible et la liste d’attente locale.
+- `public-commercial.tsx` harmonise `/offres` et `/services` avec le même langage visuel, les valeurs non validées « À confirmer » / « Tarifs communiqués au lancement » et les traductions arabes explicites des titres, descriptions, limites et étapes.
+- `public-institutional.tsx` et `public-legal.tsx` restent bilingues, institutionnels et compatibles RTL/LTR. Les pages publiques ne proposent aucune connexion ou création de compte client Web ; les opérations restent dans l’application mobile.
+- `public-card-visual.tsx` reste neutre : aucun vrai nom, PAN, terminaison sensible, logo de réseau, banque, partenaire ou opérateur non contractualisé. Les libellés visibles du visuel sont également localisés en arabe.
+- Les CTA utilisent « Être prévenu au lancement » et la liste d’attente demeure locale et non persistée. Aucun lien App Store, Google Play ou domaine HTTPS fictif n’a été inventé.
+
+### Recette visuelle et technique finale
+
+- Captures contrôlées sur `/`, `/offres`, `/services` et `/faq` en desktop `1440×900`.
+- Captures contrôlées sur `/` en tablette `768×1024` et sur les pages `/offres`, `/services` et `/faq` en mobile `390×844`.
+- Le rendu confirme une navbar lisible, un hero large sur PC, une composition multi-ligne sur mobile, des cartes sans débordement horizontal intentionnel et une FAQ avec filtres horizontaux défilables.
+- Les routes `/offres` et `/services` ont été recapturées individuellement après compilation Metro ; un état « Bundling… » peut seulement apparaître lors de la toute première compilation d’une route.
+- Les appels `t()` des nouveaux blocs premium disposent de variantes arabes explicites. La persistance de langue reste limitée à `fr | ar`, avec migration de `en` vers `fr` dans les préférences existantes.
+- `pnpm check` : réussi. `pnpm test -- --run` : 12 fichiers et 69 tests réussis. `pnpm build` : réussi. `git diff --check` : réussi.
+
+La refonte n’est pas encore commitée ni poussée à ce point de contrôle. Restent hors de cette étape : le domaine HTTPS public réel, les métadonnées SEO absolues définitives, les URL officielles des stores, la recette native Android/iOS et les intégrations externes non raccordées. Aucun nouveau SQL ou stockage de liste d’attente ne doit être ajouté sans approbation écrite explicite.
