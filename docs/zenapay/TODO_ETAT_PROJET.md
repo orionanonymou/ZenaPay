@@ -347,3 +347,27 @@ Ces valeurs constituent un baseline synthétique du bundle Expo Router + React N
 - Export statique Web de production réussi dans `/tmp/zenapay-web-export`.
 - Lighthouse mobile et desktop exécuté sur cet export local ; mesures archivées temporairement dans `/tmp` et non ajoutées au dépôt.
 - Domaine HTTPS public, sitemap indexable, URLs officielles des stores, métadonnées absolues, recette native Android/iOS et intégrations externes restent non livrés tant que les informations et raccordements correspondants ne sont pas confirmés.
+
+
+## Addendum — refonte maquette officielle, shell partagé et contrôle responsive — 23 décembre 2026
+
+La vitrine publique a reçu une nouvelle passe directement alignée sur la maquette officielle fournie par le porteur du projet. Le périmètre reste strictement Web public : aucune route mobile, intégration Supabase, règle KYC, authentification, donnée métier ou console admin n’a été modifiée.
+
+- `components/public/public-shell.tsx` utilise désormais une navbar flottante bleu nuit, arrondie et centrée, avec logo ZenaPay, navigation active identifiable, sélecteur FR/AR et menu hamburger mobile accessible. Le bouton Contact n’est pas une CTA jaune ; il reste accessible depuis l’assistance du footer.
+- `components/public/public-home.tsx` présente un hero plus large et plus proche de la maquette : fond bleu nuit profond, halo orbital, scène Express/Standard en profondeur, alternance automatique, CTA doré et secondaire, métriques limitées aux éléments déjà confirmés (`02`, `+235`, `01`). Le comportement `prefers-reduced-motion` est conservé.
+- `components/public/public-ui.tsx` renforce le design system partagé : surfaces premium, ombres douces, accents or/bleu, hiérarchie Inter avec fallback sans-serif, titres semi-épais et motifs futuristes discrets.
+- `public-card-visual.tsx` conserve des cartes neutres sans réseau de paiement, partenaire, PAN, CVV, vrai nom ou donnée client ; les libellés de cartes restent bilingues.
+- Les poids typographiques excessifs ont été retirés de l’ensemble des composants publics afin de respecter la hiérarchie demandée : H1/H2 semiBold, H3 medium, paragraphes regular et boutons medium.
+- Offres, Services, À propos, Contact, FAQ et les trois pages légales réutilisent le même langage visuel partagé, sans suppression de leurs contenus fiables, de la recherche FAQ, des CTA ou du périmètre institutionnel.
+
+### Validation de cette passe
+
+- `pnpm check` : réussi.
+- `pnpm test -- --run` : 12 fichiers et 69 tests réussis.
+- `pnpm build` : réussi (`dist/index.js` généré).
+- `git diff --check` : réussi.
+- Captures Web réalisées sur `/`, `/offres`, `/services`, `/a-propos`, `/contact`, `/faq`, `/mentions-legales` et `/cgu` en desktop `1440×900`, mobile `390×844`, ainsi que sur l’accueil en `360`, `430`, `768`, `1024` et `1920` pixels.
+- Le contrôle navigateur FR/AR a confirmé le basculement vers `dir="rtl"` et `lang="ar"`, l’inversion cohérente de la navbar et du hero, la traduction des CTA, des cartes, des sections et du footer, sans débordement horizontal observé.
+- Les captures blanches observées lors de la première capture groupée de plusieurs routes correspondent au bundling Metro transitoire ; les routes Services, FAQ et Mentions légales ont ensuite été recapturées individuellement et rendues correctement.
+
+Restent hors livraison : le domaine HTTPS réel, les métadonnées SEO absolues définitives, les URL officielles App Store/Google Play, les tarifs et coordonnées confirmés, la recette native Android/iOS et les intégrations externes non raccordées.
