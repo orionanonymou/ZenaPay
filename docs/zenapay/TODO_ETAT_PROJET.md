@@ -330,3 +330,20 @@ La passe de contrôle visuel a été poursuivie sur le périmètre Web public un
 - `pnpm build` : réussi (`dist/index.js` généré).
 - `git diff --check` : réussi.
 - La recette native Android/iOS reste à effectuer sur appareil ou émulateur connecté. Le domaine HTTPS public réel, les métadonnées SEO absolues définitives, les URL officielles App Store/Google Play, les tarifs contractuels, les coordonnées confirmées et les intégrations externes restent volontairement non déclarés comme livrés.
+
+
+## Addendum — baseline de performance Web et SEO serveur — 23 décembre 2026
+
+Le preview Metro a d’abord été contrôlé après redémarrage : les neuf routes publiques Web répondent en HTTP `200`. Les endpoints `robots.txt` et `sitemap.xml` sont enregistrés par le serveur Express sur le port API `3000` ; ils ne sont pas des fichiers Metro sur le port `8081`. `robots.txt` répond avec une interdiction générale lorsque le domaine public n’est pas configuré, tandis que `sitemap.xml` reste volontairement indisponible tant que `PUBLIC_SITE_URL` ou `EXPO_PUBLIC_SITE_URL` ne contient pas le domaine HTTPS réel.
+
+Un export Web statique de production a ensuite été généré dans un dossier temporaire hors dépôt afin de mesurer le bundle sans le coût du runtime Metro. Sur Lighthouse, le profil synthétique mobile obtient un score de performance de `70`, un FCP/LCP de `1,36 s`, un CLS de `0` et un TBT de `1,14 s`. Le profil desktop obtient un score de `73`, un FCP de `0,31 s`, un LCP de `3,77 s`, un CLS de `0` et un TBT de `170 ms`. Le transfert total observé est d’environ `4,09 Mo`, dont `3,22 Mo` de scripts, `412 Ko` d’image et `357 Ko` de police, sur dix requêtes initiales.
+
+Ces valeurs constituent un baseline synthétique du bundle Expo Router + React Native Web ; elles ne valent pas mesure de terrain sur réseau tchadien réel. Aucune modification de bundling ou de séparation de dépendances n’est appliquée dans cette reprise, afin de ne pas fragiliser les routes mobiles et l’architecture Expo conservée. Une optimisation ultérieure pourra cibler le poids JavaScript initial, le TBT mobile et le LCP desktop après décision séparée.
+
+### Validation de reprise
+
+- Preview Metro et serveur API redémarrés avec la configuration Webdev existante.
+- Routes publiques `/`, `/offres`, `/services`, `/a-propos`, `/contact`, `/faq`, `/mentions-legales`, `/politique-confidentialite` et `/cgu` : HTTP `200`.
+- Export statique Web de production réussi dans `/tmp/zenapay-web-export`.
+- Lighthouse mobile et desktop exécuté sur cet export local ; mesures archivées temporairement dans `/tmp` et non ajoutées au dépôt.
+- Domaine HTTPS public, sitemap indexable, URLs officielles des stores, métadonnées absolues, recette native Android/iOS et intégrations externes restent non livrés tant que les informations et raccordements correspondants ne sont pas confirmés.
