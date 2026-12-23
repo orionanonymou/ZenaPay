@@ -42,6 +42,8 @@ const env = {
 const publicRuntime = {
   publicSiteUrl: process.env.EXPO_PUBLIC_SITE_URL ?? process.env.PUBLIC_SITE_URL ?? "",
   logoUrl: env.logoUrl,
+  appStoreUrl: process.env.EXPO_PUBLIC_APP_STORE_URL ?? "",
+  playStoreUrl: process.env.EXPO_PUBLIC_PLAY_STORE_URL ?? "",
   oauthPortalUrl:
     process.env.MANUS_OAUTH_PORTAL_URL ??
     process.env.VITE_OAUTH_PORTAL_URL ??
