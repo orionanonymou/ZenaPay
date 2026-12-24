@@ -371,3 +371,67 @@ La vitrine publique a reçu une nouvelle passe directement alignée sur la maque
 - Les captures blanches observées lors de la première capture groupée de plusieurs routes correspondent au bundling Metro transitoire ; les routes Services, FAQ et Mentions légales ont ensuite été recapturées individuellement et rendues correctement.
 
 Restent hors livraison : le domaine HTTPS réel, les métadonnées SEO absolues définitives, les URL officielles App Store/Google Play, les tarifs et coordonnées confirmés, la recette native Android/iOS et les intégrations externes non raccordées.
+
+
+## Organisation séparée des travaux restants — 24 décembre 2026
+
+Les éléments encore ouverts sont désormais séparés par produit afin d’éviter de mélanger l’application mobile, la vitrine Web publique et la console Web d’administration.
+
+### A. TODO restant — Application mobile
+
+1. Effectuer la recette native Android et iOS sur appareil ou émulateur connecté : parcours français et arabe, RTL, tailles de texte, boutons, champs OTP/PIN, biométrie, écrans KYC, cartes, transactions et partage ou téléchargement des reçus PDF.
+2. Vérifier sur appareils réels les performances, les permissions, les notifications, la caméra KYC, la biométrie locale et les comportements spécifiques Android/iOS.
+3. Ajouter les liens officiels Google Play et Apple App Store dans les parcours concernés uniquement lorsque les publications seront réellement disponibles.
+4. Rejouer les parcours mobiles après toute modification de la vitrine ou du shell partagé afin de confirmer qu’aucune route native n’est régressée.
+
+### B. TODO restant — Application Web publique / vitrine
+
+1. Déclarer le domaine HTTPS public réel.
+2. Finaliser les métadonnées SEO absolues : titre, description, Open Graph, Twitter Card et URL canonique.
+3. Activer le sitemap public indexable et finaliser `robots.txt` lorsque le domaine réel sera configuré.
+4. Vérifier une dernière fois l’exclusion stricte de `/admin`, `/app`, `/auth` et `/api` de l’indexation publique.
+5. Ajouter les liens officiels App Store, Google Play et les QR codes uniquement après confirmation des URL de publication.
+6. Remplacer les informations encore indicatives par les tarifs, frais, plafonds, limites, coordonnées, canaux de support et noms d’équipe officiellement validés.
+7. Réaliser, si nécessaire, une optimisation séparée du poids JavaScript initial, du TBT mobile, du LCP desktop et du chargement des ressources. Le baseline actuel reste documenté à environ 70 mobile et 73 desktop sur Lighthouse synthétique.
+
+### C. TODO restant — Console Web admin
+
+1. Finaliser les modules administrateur encore en préparation : transactions, packs/offres, support, paramètres et journal d’activité complet.
+2. Raccorder les repositories et procédures serveur persistés lorsque chaque module sera validé.
+3. Maintenir la protection du chemin admin, l’authentification, les permissions, la 2FA et les règles KYC existantes sans modification prématurée.
+4. Effectuer une recette complète du parcours admin après activation de ces modules : filtres, pagination, décisions KYC, audit trail, URLs signées et contrôles `aal2`.
+
+### D. Éléments transversaux — à traiter séparément
+
+1. Raccorder et tester réellement les intégrations externes lorsqu’elles seront autorisées : WhatsApp Business, notifications e-mail transactionnelles, fournisseur de cartes virtuelles et services de recharge.
+2. Ne déclarer aucune intégration comme livrée avant les tests réels et la configuration des secrets correspondants.
+3. Préparer les diagrammes produit, d’architecture, de flux et éventuellement UML. Le cahier des charges, le business plan et le Business Model Canvas sont déjà considérés comme réalisés.
+4. Ne créer aucune nouvelle table, colonne, migration ou politique RLS sans SQL complet et approbation écrite préalable.
+
+Les éléments déjà terminés — refonte de la vitrine, responsive, FR/AR RTL Web, navbar, menu mobile, FAQ, pages légales, contrôles automatisés et synchronisation GitHub — restent clôturés et ne doivent pas être repris inutilement.
+
+
+## Validation des lots mobiles — multilingue, biométrie et KYC — 24 décembre 2026
+
+Les contrôles statiques et contractuels des trois lots sélectionnés ont été réalisés.
+
+- Multilingue mobile : la racine applique `dir="rtl"` et `lang="ar"` en arabe, et `dir="ltr"` et `lang="fr"` en français. Les formats FCFA, dates, messages backend, badges KYC et textes de sécurité disposent de tests FR/AR.
+- Biométrie et sécurité locale : le PIN est limité à six chiffres, stocké via SecureStore avec `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, et la biométrie locale utilise Expo LocalAuthentication. La biométrie n’est pas acceptée comme preuve step-up côté serveur ; le serveur exige le PIN pour les actions sensibles. Les libellés de disponibilité biométrique sont désormais localisés dans l’écran Sécurité.
+- Parcours KYC : les quatre étapes sont présentes — données personnelles, adresse, données de la pièce et photos prises avec la caméra. La galerie n’est pas utilisée, le recto-verso est demandé pour les documents concernés, le selfie est obligatoire et les états pending/rejected/approved sont couverts par le contrat mobile. La création et la recharge de carte restent bloquées côté serveur tant que le KYC n’est pas `verified`.
+- Validation automatisée : `pnpm check`, `pnpm test -- --run` et `git diff --check` réussis ; 13 fichiers de tests et 76 tests réussis.
+
+Reste à réaliser sur appareil ou émulateur Android/iOS : la recette visuelle et fonctionnelle réelle, les permissions caméra/biométrie/notifications, l’authentification Face ID/empreinte, les comportements spécifiques aux plateformes, les débordements RTL/LTR et le parcours KYC avec de vraies captures caméra. Aucun accès à un appareil natif n’a été simulé comme validation réelle.
+
+
+## Validation des lots mobiles — caméra, interface, notifications et stabilité — 24 décembre 2026
+
+Les lots 5 à 8 ont été audités et renforcés dans le code.
+
+- Caméra et permissions : le parcours KYC demande la permission caméra avant chaque capture, utilise uniquement `launchCameraAsync` pour les justificatifs et gère désormais les refus ainsi que les exceptions natives avec un message bilingue. La sélection depuis la galerie reste interdite pour le KYC. La photo de profil conserve, séparément, l’utilisation autorisée de la galerie.
+- Interface mobile : les écrans principaux contrôlés utilisent des `ScrollView`, des conteneurs flexibles, `minWidth: 0`, `numberOfLines` et des états adaptés aux petits écrans. Les contrôles automatisés couvrent l’accueil, les cartes et l’activité.
+- Notifications : le bouton du profil demande désormais la permission système via Expo Notifications au lieu de modifier uniquement un état visuel local. Le plugin Expo et la permission Android `POST_NOTIFICATIONS` sont déclarés. Les libellés de refus sont bilingues.
+- Notifications serveur : FCM/APNs, l’enregistrement du token, les retries idempotents et WhatsApp restent explicitement en attente d’un raccordement externe confirmé ; aucune notification push réelle n’est présentée comme déjà livrée.
+- Stabilité : les requêtes mobiles conservent des politiques de retry/staleTime adaptées, les états de chargement et d’erreur sont présents sur les écrans contrôlés, et la caméra ainsi que les mutations importantes disposent de retours utilisateur.
+- Validation automatisée : `pnpm check`, `pnpm test -- --run` et `git diff --check` réussis ; 14 fichiers de tests et 82 tests réussis.
+
+Reste à effectuer sur Android et iOS réels ou émulateurs : validation visuelle de toutes les tailles d’écran, test effectif des permissions caméra et notifications, test Face ID/empreinte, vérification du comportement en réseau instable, mesure du temps de démarrage et de navigation, et test de bout en bout des notifications après raccordement FCM/APNs. La permission système locale est préparée, mais le push serveur n’est pas encore raccordé.

@@ -111,12 +111,13 @@ const config: ExpoConfig = {
     "expo-asset",
     "expo-image",
     "expo-secure-store",
+    "expo-notifications",
     "expo-status-bar",
     [
       "expo-image-picker",
       {
-        cameraPermission: "TchadPay utilise l’appareil photo pour vérifier votre identité.",
-        photosPermission: "TchadPay accède à vos photos uniquement pour votre dossier KYC.",
+        cameraPermission: "ZenaPay utilise l’appareil photo pour vérifier votre identité.",
+        photosPermission: "ZenaPay accède à vos photos uniquement pour votre photo de profil.",
       },
     ],
     "expo-sharing",

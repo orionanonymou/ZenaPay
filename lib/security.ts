@@ -24,9 +24,9 @@ export async function getStoredPin() { return getValue(PIN_KEY); }
 export async function setBiometricEnabled(enabled: boolean) { await setValue(BIOMETRIC_KEY, enabled ? "1" : "0"); }
 export async function isBiometricEnabled() { return (await getValue(BIOMETRIC_KEY)) === "1"; }
 export async function getBiometricSupport() {
-  if (Platform.OS === "web") return { supported: false, enrolled: false, label: "Disponible sur votre appareil mobile" };
+  if (Platform.OS === "web") return { supported: false, enrolled: false, status: "mobile" as const };
   const [hardware, enrolled] = await Promise.all([LocalAuthentication.hasHardwareAsync(), LocalAuthentication.isEnrolledAsync()]);
-  return { supported: hardware, enrolled, label: hardware && enrolled ? "Biométrie prête" : "Configurez Face ID ou l’empreinte dans votre appareil" };
+  return { supported: hardware, enrolled, status: hardware && enrolled ? "ready" as const : "setup" as const };
 }
 export async function authenticateBiometric() {
   if (Platform.OS === "web") return { success: false, error: "web" };
